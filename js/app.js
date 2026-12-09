@@ -102,7 +102,7 @@ function barHTML(compact) {
   const b = C.bar, half = p => `<span class="half ${p}">
       <i class="fill" style="width:${pct(S.shown[p] ?? b[p].pct)};--pc:${color(p)}" data-w="${pct(b[p].pct)}"></i></span>`;
   const streak = L.streak(S.history.days, 'home', C.today);
-  const split = by => L.CADENCES.filter(([k]) => by[k] || k !== 'beyond').map(([k, l]) => `${l.replace(' +', '')} <b>${Math.round(by[k])}</b>`).join(' · ') + ' min';
+  const split = by => L.CADENCES.filter(([k]) => by[k] || k !== 'beyond').map(([k, l]) => `<span class="nw">${l.replace(' +', '')} <b>${Math.round(by[k])} min</b></span>`).join(' · ');
   const who = p => `<span style="--pc:${color(p)}"><i></i>${esc(name(p))} <b>${pct(b[p].pct)}</b>${compact ? '' : `<small class="hw-split">${b[p].left ? split(b[p].by) : 'All done ✓'}</small>`}</span>`;
   return `<div class="hero glass ${compact ? 'compact' : ''}">
     <div class="hero-labels"><b>Overall Home Organization</b><span class="hero-pct">${pct(b.home)}</span>${streak ? `<span class="streak">🔥 ${streak}-day streak</span>` : ''}</div>
