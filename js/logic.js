@@ -152,3 +152,13 @@ export const tripNeeded = (groceries, today) => {
   const list = groceries.filter(g => g.onList && !g.inCart);
   return list.length >= 10 || list.some(g => g.needBy && diffDays(today, g.needBy) <= 2);
 };
+
+// Which home-screen column an item lives in: daily (under a week), weekly (under four weeks), monthly, or beyond.
+export const CADENCES = [['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['beyond', 'Beyond +']];
+export function cadence(item, s) {
+  const f = item.freq;
+  if (f.t === 'daily') return 'daily';
+  if (f.t === 'weeklist' || f.t === 'trip') return 'weekly';
+  const d = f.t === 'learn' ? s?.learned ?? 7 : f.t === 'every' && !f.before ? periodDays(f) : Infinity;
+  return d < 7 ? 'daily' : d < 28 ? 'weekly' : d <= 31 ? 'monthly' : 'beyond';
+}

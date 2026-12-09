@@ -117,65 +117,35 @@ VIEWS.home = () => {
       <div class="top-right">${nudge}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Settings">⚙︎</button></div>
     </header>
     <section class="hero-row"><div class="clock"><b>${fmtClock.format(L.now())}</b><span>${fmtLong.format(L.now())}</span></div>${barHTML()}</section>
-    ${priorities()}
-    <div class="tiles">${SECTIONS.map(([id]) => tile(id)).join('')}</div>
+    <div class="cadence">${L.CADENCES.map(cadenceCol).join('')}</div>
+    <nav class="dock glass" aria-label="Rooms">${SECTIONS.map(([id]) => dockBtn(id)).join('')}</nav>
   </div>`;
 };
 
-function priorities() {
-  const key = it => { const s = C.st[it.id]; return [(s.daysLeft < 0 || s.flagged) ? 0 : 1, s.pri, s.daysLeft ?? 0]; };
-  const cmp = (a, b) => { const A = key(a), B = key(b); return A[0] - B[0] || A[1] - B[1] || A[2] - B[2]; };
-  const items = S.items.filter(open).sort(cmp);
-  const rems = S.reminders.filter(r => !r.done && r.date && r.date <= C.today);
-  const rows = [...items.filter(i => C.st[i.id].pri === 1).map(i => row(i, { compact: true })), ...rems.map(remRow), ...items.filter(i => C.st[i.id].pri !== 1).map(i => row(i, { compact: true }))].slice(0, 6);
-  return `<section class="prio glass"><h2>Up next</h2>
-    ${rows.length ? `<div class="prio-list">${rows.join('')}</div>` : '<p class="empty">Nothing urgent. The house is in order ✨</p>'}</section>`;
+// One column per cadence: only what needs doing now, most urgent first; everything else is counted as "in order".
+const urgency = it => { const s = C.st[it.id]; return [(s.daysLeft < 0 || s.flagged) ? 0 : 1, s.pri, s.daysLeft ?? 0]; };
+const byUrgency = (a, b) => { const A = urgency(a), B = urgency(b); return A[0] - B[0] || A[1] - B[1] || A[2] - B[2]; };
+function cadenceCol([key, label]) {
+  const items = S.items.filter(i => !i.autopay && L.cadence(i, C.st[i.id]) === key);
+  const todo = items.filter(i => open(i) || i.id === S.justDone).sort(byUrgency);
+  const rems = key === 'daily' ? S.reminders.filter(r => !r.done && r.date && r.date <= C.today) : [];
+  const n = todo.length + rems.length, inOrder = items.length - todo.filter(open).length;
+  return `<section class="col glass">
+    <header class="col-head"><h2>${label}</h2><span class="count ${n ? '' : 'ok'}">${n || '✓'}</span></header>
+    <div class="col-list">${rems.map(remRow).join('')}${todo.map(i => row(i, { home: true })).join('')}${n ? '' : '<p class="all-set">All set</p>'}</div>
+    ${items.length ? `<p class="col-foot">${inOrder} of ${items.length} in order</p>` : ''}</section>`;
 }
 
-function tile(id) {
-  const items = sec(id);
-  let line = '', pulse = maxPulse(items), art = Art.SECTION_ART[id], extra = '';
-  const todo = items.filter(open);
-  if (id === 'laundry') {
-    const due = todo.map(i => i.name), learning = items.every(i => C.st[i.id].learning || i.freq.t !== 'learn');
-    const full = Math.max(...items.map(i => C.st[i.id].meter), 0);
-    art = () => Art.basket(full, 'var(--p2)', 'tile');
-    line = due.length ? `${due.slice(0, 2).join(' & ')} might need doing` : items.some(i => C.st[i.id].stage) ? 'In the wash' : learning && items.some(i => C.st[i.id].learning) ? '' : '';
-  } else if (id === 'kitchen') {
-    const sink = items.find(i => i.name.startsWith('Clear the sink'));
-    const h = +fmtHour.format(L.now()), level = !sink || C.st[sink.id].complete ? 0 : Math.max(0.1, Math.min(1, (h - 6) / 14));
-    art = () => Art.kitchen(level);
-  } else if (id === 'garage') {
-    const done = items.filter(i => C.st[i.id].meter === 0).length;
-    extra = `<span class="tile-ring">${Art.ring(done, items.length, 40)}</span>`;
-  } else if (id === 'car') {
-    const car = S.cars[0];
-    art = () => car ? Art.car(car.style, car.body, car.trim) : Art.car();
-    const due = todo[0];
-    line = due ? `${due.name} due` : '';
-  } else if (id === 'plants') {
-    const water = items.filter(i => i.kind === 'water');
-    art = () => Art.plant(water.length ? 1 - Math.max(...water.map(i => C.st[i.id].meter)) : 0.8);
-    line = todo.length ? `${todo.length} need${todo.length > 1 ? '' : 's'} care` : '';
-  } else if (id === 'groceries') {
-    const list = S.groceries.filter(g => g.onList && !g.inCart), nb = list.map(g => g.needBy).filter(Boolean).sort()[0];
-    if (list.some(g => g.needBy && L.diffDays(C.today, g.needBy) <= 2)) pulse = 1;
-    line = list.length ? `${list.length} on the list${nb ? ` · need by ${relDay(nb)}` : ''}` : '';
-  } else if (id === 'budget') {
-    const bills = items.filter(i => i.bill), due = todo;
-    line = due.length ? `${due.length} bill${due.length > 1 ? 's' : ''} due · ${money(due.reduce((a, i) => a + (+i.amount || 0), 0))}` : '';
-  } else if (id === 'calendar') {
-    const first = dayEntries(C.today)[0];
-    line = first ? `Today: ${first.text}` : '';
-  } else if (id === 'reminders') {
-    const open = S.reminders.filter(r => !r.done), today = open.filter(r => r.date && r.date <= C.today);
-    if (today.some(r => r.date < C.today)) pulse = 2;
-    line = today.length ? `${today.length} due today` : '';
-  }
-  if (!line && todo.length && id !== 'garage') line = `${todo.length} to do`;
-  const flagged = items.some(i => C.st[i.id].flagged);
-  return `<button class="tile glass ${pulse ? 'pulse-' + pulse : ''}" ${id === 'budget' ? 'data-act="everydollar"' : `data-act="go" data-v="section" data-s="${id}"`}>
-    <span class="tile-art">${art()}${extra}</span><b>${SECTION_NAME[id]}</b>${line ? `<span class="line ${pulse ? 'hot' : ''}">${flagged ? '⚑ ' : ''}${esc(line)}</span>` : ''}</button>`;
+const SHORT = { kitchen: 'Kitchen', living: 'Living', bathroom: 'Bath', gym: 'Gym', garage: 'Garage' };
+function dockBtn(id) {
+  const items = sec(id), todo = items.filter(open);
+  let n = todo.length, hot = maxPulse(todo) && maxPulse(todo) <= 2, art = Art.SECTION_ART[id];
+  if (id === 'car' && S.cars[0]) { const c = S.cars[0]; art = () => Art.car(c.style, c.body, c.trim); }
+  if (id === 'groceries') n = S.groceries.filter(g => g.onList && !g.inCart).length;
+  if (id === 'reminders') { const r = S.reminders.filter(r => !r.done && r.date && r.date <= C.today); n = r.length; hot = r.some(x => x.date < C.today); }
+  if (id === 'calendar') n = 0;
+  return `<button class="dock-btn" ${id === 'budget' ? 'data-act="everydollar"' : `data-act="go" data-v="section" data-s="${id}"`}>
+    <span class="dock-art">${art()}</span><span class="dock-name">${SHORT[id] || SECTION_NAME[id]}</span>${n ? `<i class="dot ${hot ? 'hot' : ''}">${n}</i>` : ''}</button>`;
 }
 
 // ---------- rows ----------
@@ -194,7 +164,12 @@ function subLine(it, s) {
   parts.push(minsText(it.mins));
   return parts.join(' · ');
 }
-function row(it, { compact } = {}) {
+function homeLine(it, s) {
+  const room = s.label || SHORT[it.section] || SECTION_NAME[it.section];
+  const alert = s.flagged ? 'Needs it' : s.daysLeft < 0 ? `Overdue ${-s.daysLeft}d` : '';
+  return alert ? `<em class="red">${alert}</em> · ${room}` : `${s.stage === 'fold' ? 'Fold next · ' : ''}${room} · ${minsText(it.mins)}`;
+}
+function row(it, { compact, home } = {}) {
   const s = C.st[it.id], by = s.complete && s.lastReset?.by && s.lastReset.by !== it.owner ? `<span class="tag">done by ${esc(name(s.lastReset.by))}</span>` : '';
   const auto = s.complete && s.lastReset?.action === 'autopaid' ? '<span class="tag">autopaid</span>' : '';
   const editing = S.edit && !compact;
@@ -202,7 +177,7 @@ function row(it, { compact } = {}) {
     <button class="row-main" data-act="${editing ? 'edit' : 'tap'}" data-id="${it.id}">
       <span class="check">${s.complete ? '✓' : ''}</span>
       <span class="pri p${s.pri}">${s.pri}</span>
-      <span class="row-text"><b>${esc(it.name)}</b><small>${subLine(it, s)}</small></span>
+      <span class="row-text"><b>${esc(it.name)}</b><small>${home ? homeLine(it, s) : subLine(it, s)}</small></span>
       ${s.flagged ? '<span class="flag" aria-label="Needs it">⚑</span>' : ''}${by}${auto}
       <span class="who-dot" style="--pc:${color(it.owner)}">${esc(name(it.owner)[0])}</span>
     </button>

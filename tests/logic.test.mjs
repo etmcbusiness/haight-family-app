@@ -114,3 +114,18 @@ test('streaks count consecutive 100% days', () => {
   h['2026-12-08'].home = 1;
   assert.equal(L.streak(h, 'home', '2026-12-08'), 4);
 });
+
+test('home columns: daily / weekly / monthly / beyond by how often', () => {
+  const c = freq => L.cadence({ freq });
+  assert.equal(c({ t: 'daily' }), 'daily');
+  assert.equal(c({ t: 'every', n: 2, unit: 'day' }), 'daily'); // trash every 2 days
+  assert.equal(c({ t: 'every', n: 1, unit: 'week' }), 'weekly');
+  assert.equal(c({ t: 'every', n: 14, unit: 'day' }), 'weekly'); // bedding
+  assert.equal(c({ t: 'weeklist' }), 'weekly');
+  assert.equal(c({ t: 'trip' }), 'weekly');
+  assert.equal(L.cadence({ freq: { t: 'learn' } }, { learned: null }), 'weekly');
+  assert.equal(c({ t: 'every', n: 1, unit: 'month' }), 'monthly');
+  assert.equal(c({ t: 'every', n: 3, unit: 'month' }), 'beyond');
+  assert.equal(c({ t: 'every', n: 1, unit: 'year' }), 'beyond');
+  assert.equal(c({ t: 'miles', soft: 3000, hard: 5000 }), 'beyond');
+});

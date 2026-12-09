@@ -78,10 +78,9 @@ node --test tests/logic.test.mjs
 - **Cleaning Garage** pulses (slow, Important) from Friday if the week's checklist isn't finished.
 - **Trash collection day** (optional, set in Edit): trash is also due the day before.
 - **Monthly** means the same date next month (Jan 31 → Feb 28).
-- **Top Priorities** shows up to 6: overdue/flagged first, then by priority, with reminders due today after the P1s.
 - **Streaks** count days the bar was at 100% when the day ended (or is at 100% now, for today).
 - **Chaos & Order** is the name of the shared bar (it was "Home Health"): the % of today's weighted chores that are in order, Peter's half on the left and Kiyara's on the right. Tap a half to open that person's page.
-- **Home screen** is kept quiet: clock, Chaos & Order, Up next (6 most important) and the rooms. A room only shows a label when something needs doing; its picture stays still on the home screen and moves on the room's own page.
+- **Home screen:** clock, Chaos & Order, then four columns — **Daily** (less than a week apart), **Weekly** (under 4 weeks), **Monthly**, **Beyond +** (longer, mileage, registration). Each column lists only what needs doing now, most urgent first, with "N of M in order" underneath; red circles are urgent, pink ones gentle. The rooms sit in one row of icons at the bottom with a count badge. Autopay bills never show.
 - **Moving background:** slow drifting colour clouds and two waves (like Roku's). Colours and speed are the `--bg-*`, `--wave-*` and `--bg-speed` tokens at the top of `styles.css`.
 - **Dim (screen saver):** the app hides and the same background turns dark plum behind the clock, the date, the Chaos & Order bar and red dots for urgent (P1/P2, overdue or flagged) items. The dim content shifts up to ±20px every 3 minutes. The status bar is see-through, so dim mode is dark edge to edge.
 - **Battery:** the background moves in 4 small steps a second (not 60) and the red dots hold still while dimmed, so the graphics chip rests between steps. Settings → Screen → **Let the iPad sleep at night** (off by default) lets go of the screen between two times so iPad Auto-Lock can turn it off; set Auto-Lock to 5 minutes for it to work.
