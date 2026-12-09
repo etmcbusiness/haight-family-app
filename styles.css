@@ -662,3 +662,7 @@ details.card .notes { margin-top: 12px; }
 .dock-btn.quiet:active, .dock-btn.quiet.on { opacity: 1; }
 .dock-btn.on { box-shadow: 0 0 0 2.5px var(--deep), 0 4px 14px rgba(226, 104, 146, .22); }
 .dock-art { transition: transform .3s ease; }
+
+/* groceries: quick add */
+.added-line { margin: 0 0 6px; min-height: 20px; font-size: 14px; font-weight: 800; color: var(--ok); }
+.quick .field.grow { flex: 1 1 420px; }

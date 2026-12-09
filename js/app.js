@@ -384,7 +384,7 @@ VIEWS.plant = () => {
 
 BODIES.groceries = () => {
   const tab = S.tab, all = S.groceries.filter(g => g.tab === tab);
-  const list = all.filter(g => g.onList && !g.inCart).sort((a, b) => (a.needBy || '9').localeCompare(b.needBy || '9'));
+  const list = all.filter(g => g.onList && !g.inCart);
   const cart = all.filter(g => g.onList && g.inCart), trip = sec('groceries');
   const usual = kind => {
     const u = all.filter(g => g.usual === kind);
@@ -396,13 +396,12 @@ BODIES.groceries = () => {
   const gRow = g => {
     const soon = g.needBy && L.diffDays(C.today, g.needBy) <= 2 && !g.inCart;
     return `<div class="row glass ${g.inCart ? 'is-done' : ''} ${soon ? 'pulse-1' : ''}"><button class="row-main" data-act="${S.edit ? 'g-del' : 'g-cart'}" data-id="${g.id}">
-      <span class="check">${g.inCart ? '✓' : ''}</span><span class="row-text"><b>${esc(g.name)}</b><small>${g.needBy ? `Need it by ${relDay(g.needBy)}` : g.usual ? `${g.usual} usual` : 'One-off'}</small></span>${S.edit ? '<span class="flag">✕</span>' : ''}</button></div>`;
+      <span class="check">${g.inCart ? '✓' : ''}</span><span class="row-text"><b>${esc(g.name)}</b><small>${g.usual ? `${g.usual} usual` : 'On the list'}</small></span>${S.edit ? '<span class="flag">✕</span>' : ''}</button></div>`;
   };
   return `<div class="seg tabs" role="radiogroup">${[['groceries', 'Groceries'], ['toiletries', 'Toiletries']].map(([k, n]) => `<button class="seg-btn" role="radio" aria-checked="${tab === k}" data-act="tab" data-t="${k}">${n}</button>`).join('')}</div>
     ${taskList(trip)}
     <div class="grocery-cols"><div>
-      <form class="glass card quick" data-form="quick"><label class="field grow">Quick add<input name="name" placeholder="e.g. ${tab === 'groceries' ? 'Avocados' : 'Shampoo'}" autocomplete="off" enterkeyhint="done"></label>
-        <label class="field">Need it by<input type="date" name="needBy" min="${C.today}"></label><button class="etm-btn">Add</button></form>
+      <form class="glass card quick" data-form="quick"><label class="field grow">Add to the list<input name="name" placeholder="e.g. ${tab === 'groceries' ? 'Milk, eggs, bread' : 'Shampoo, toothpaste'}" autocomplete="off" enterkeyhint="enter"><small class="hint">Type one or several, separated by commas</small></label><button class="etm-btn">Add</button></form>
       <h2 class="group">Shopping list · ${list.length}</h2>
       <div class="rows">${list.map(gRow).join('') || '<p class="empty glass">The list is empty.</p>'}</div>
       ${cart.length ? `<h2 class="group">In cart · ${cart.length}</h2><div class="rows">${cart.map(gRow).join('')}</div><button class="etm-btn wide" data-act="g-clear">Clear cart — trip done</button>` : ''}
@@ -675,7 +674,7 @@ async function uncheck(id) {
 }
 // The task card: name, what "done" means, and three actions in one row. Tap outside (or ×) to close.
 const menuHead = (it, s) => `<div class="tm-head"><span class="who-dot" style="--pc:${color(it.owner)}">${esc(name(it.owner)[0])}</span>
-  <div class="tm-title"><h2>${esc(it.name)}</h2><small>${subLine(it, s)}</small></div><button class="tm-x" data-act="close" aria-label="Close">×</button></div>`;
+  <div class="tm-title"><h2>${esc(it.name)}</h2><small>${subLine(it, s)}</small></div><button type="button" class="tm-x" data-act="close" aria-label="Close">×</button></div>`;
 function openMenu(id) {
   const it = C.ctx.items[id], s = C.st[id], ticked = s.complete || L.homeState(it, s) === 'done';
   const doneWord = it.bill ? 'Paid' : 'Done';
@@ -788,14 +787,14 @@ const ACTS = {
   person: d => { S.view = { name: 'person', p: d.p }; render(); scrollTo(0, 0); },
   plant: d => { S.view = { name: 'plant', id: d.id }; render(); scrollTo(0, 0); },
   'edit-toggle': () => { S.edit = !S.edit; render(); },
-  close: closeSheet,
+  close: (d, el) => { if (el?.classList.contains('sheet-bg') && S.wasTyping) return document.activeElement?.blur(); closeSheet(); }, // first tap away just hides the keyboard
   tap: (d, el) => tap(d.id, el),
   // Quick add: one button for everything you might want to add
-  'quick-add': () => sheet(`<div class="tm-head"><div class="tm-title"><h2>Add…</h2><small>Pick what you want to add</small></div><button class="tm-x" data-act="close" aria-label="Close">×</button></div>
+  'quick-add': () => sheet(`<div class="tm-head"><div class="tm-title"><h2>Add…</h2><small>Pick what you want to add</small></div><button type="button" class="tm-x" data-act="close" aria-label="Close">×</button></div>
     <div class="qa-grid">${[['note', '💬', 'Note', 'for each other'], ['task', '✓', 'Task', 'a chore that repeats'], ['reminder', '🔔', 'Reminder', 'once, on a day'], ['event', '📅', 'Event', 'on the calendar'], ['grocery', '🛒', 'Grocery', 'on the list']]
       .map(([k, i, t, sub]) => `<button class="qa-tile" data-act="qa" data-k="${k}"><span>${i}</span><b>${t}</b><small>${sub}</small></button>`).join('')}</div>`, 'menu'),
   qa: d => {
-    const head = (t, back = true) => `<div class="tm-head"><div class="tm-title"><h2>${t}</h2></div><button class="tm-x" data-act="close" aria-label="Close">×</button></div>`;
+    const head = (t, back = true) => `<div class="tm-head"><div class="tm-title"><h2>${t}</h2></div><button type="button" class="tm-x" data-act="close" aria-label="Close">×</button></div>`;
     const foot = btn => `<div class="form-actions"><button type="button" class="back-link" data-act="quick-add">‹ Back</button><button class="etm-btn">${btn}</button></div>`;
     if (d.k === 'note') sheet(`<form data-form="note">${head('Leave a note')}
       ${field('Note', '<textarea name="text" rows="3" required placeholder="e.g. Can you grab milk on the way home? ❤️"></textarea>')}
@@ -808,8 +807,10 @@ const ACTS = {
       <div class="two-col">${field('Day', `<input type="date" name="date" value="${C.today}">`)}${field('Time (optional)', '<input type="time" name="time">')}</div>
       <div class="field">For${seg('person', [['', 'Both'], ['peter', name('peter')], ['kiara', name('kiara')]], '')}</div>${foot('Add reminder')}</form>`, 'menu');
     if (d.k === 'event') sheet(eventForm());
-    if (d.k === 'grocery') sheet(`<form data-form="quick"><input type="hidden" name="tab" value="groceries">${head('Add to the grocery list')}
-      ${field('Item', '<input name="name" required placeholder="e.g. Avocados" autocomplete="off">')}${field('Need it by (optional)', `<input type="date" name="needBy" min="${C.today}">`)}${foot('Add to list')}</form>`, 'menu');
+    if (d.k === 'grocery') { sheet(`<form data-form="quick"><input type="hidden" name="tab" value="groceries">${head('Add to the grocery list')}
+      ${field('Items', '<input name="name" required placeholder="e.g. Milk, eggs, bread" autocomplete="off" enterkeyhint="enter">', 'One or several, separated by commas. Add as many as you like, then Done.')}
+      <p class="added-line" id="added-line"></p>
+      <div class="form-actions"><button type="button" class="back-link" data-act="close">Done</button><button class="etm-btn">Add</button></div></form>`, 'menu'); $('#sheet input[name=name]')?.focus(); }
   },
   'safety-restore': async d => {
     const snap = await DB.get('kv', d.id);
@@ -975,11 +976,16 @@ const FORMS = {
     car.odo = [...car.odo, { day: C.today, miles, ts: L.now() }];
     await upsert('cars', car); closeSheet(); render(); toast({ text: `<b>Odometer saved</b> · ${miles.toLocaleString()} mi`, ms: 4000 });
   },
-  async quick(fd) {
-    const nm = fd.get('name').trim();
-    if (!nm) return;
-    await upsert('groceries', { id: uid(), tab: fd.get('tab') || S.tab, name: nm, usual: null, onList: true, inCart: false, needBy: fd.get('needBy') || null });
-    if (!$('#sheet').hidden) { closeSheet(); render(); return toast({ text: `<b>Added to the list</b> · ${esc(nm)}`, ms: 3500 }); }
+  async quick(fd, form) { // "milk, eggs" adds two; the box stays ready for more
+    const names = fd.get('name').split(',').map(x => x.trim()).filter(Boolean);
+    if (!names.length) return;
+    for (const nm of names) await upsert('groceries', { id: uid(), tab: fd.get('tab') || S.tab, name: nm, usual: null, onList: true, inCart: false, needBy: null });
+    chime();
+    if (!$('#sheet').hidden) { // quick-add pop-up: keep it open
+      form.querySelector('input[name=name]').value = ''; form.querySelector('input[name=name]').focus();
+      const line = $('#added-line'); line.textContent = `✓ Added: ${[...(line.dataset.list ? line.dataset.list.split('|') : []), ...names].join(', ')}`; line.dataset.list = [...(line.dataset.list ? line.dataset.list.split('|') : []), ...names].join('|');
+      return;
+    }
     render(); $('form[data-form="quick"] input[name="name"]')?.focus();
   },
   async usual(fd, form) {
@@ -1181,6 +1187,12 @@ function wire() {
     const el = e.target.closest('[data-act]');
     if (el && !el.disabled) ACTS[el.dataset.act]?.(el.dataset, el, e);
   });
+  // Tapping anywhere that isn't a text box (or a control) hides the keyboard — without submitting anything.
+  document.addEventListener('pointerdown', e => {
+    const a = document.activeElement;
+    S.wasTyping = !!a?.matches('input:not([type=checkbox]):not([type=radio]), textarea');
+    if (S.wasTyping && !e.target.closest('input, textarea, select, label, button')) a.blur();
+  }, true);
   document.addEventListener('submit', e => { e.preventDefault(); FORMS[e.target.dataset.form]?.(new FormData(e.target), e.target); });
   document.addEventListener('input', e => {
     if (e.target.matches('[data-digits]')) e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);

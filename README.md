@@ -96,7 +96,8 @@ node --test tests/logic.test.mjs
 - **Cars:** **Kiyara's Jeep** (red Wrangler, with all its services) and **Peter's Car** (a black Prius drawing as a placeholder, no tasks until services are added in Edit), side by side on the Car page. A car with no tasks never asks for the odometer.
 - **Registration / inspection** start showing 30 days before their date. An inspection done within 90 days before its date counts for that year.
 - **Bills:** stored with the other items (one list of things that come due) with the bill fields added. Manual bills pulse at 7 days (Important) and 2 days (Urgent + Important). Autopay bills never count toward the bar — they just check themselves off. "Pay bills" counts as one 15-minute session in minutes left, however many bills are due; watering plants likewise counts as 15 minutes total.
-- **Grocery trip** comes due when something on the list is needed within 2 days, or the list reaches 10 items.
+- **Groceries:** type one or several items separated by commas ("milk, eggs, bread") and tap Add; the box stays ready for more. **Grocery trip** comes due when the list reaches 10 items.
+- **Keyboard:** tap anywhere outside a text box to hide the keyboard (nothing is submitted); a first tap outside a pop-up only hides the keyboard, a second closes it. Enter always adds / saves.
 - **Cleaning Garage** tasks are ordinary weekly tasks (due a week after they were last done), like every other chore. There is no Monday reset.
 - **Trash collection day** (optional, set in Edit): trash is also due the day before.
 - **Monthly** means the same date next month (Jan 31 → Feb 28).
