@@ -59,9 +59,27 @@ export function migrate(data) { // data: { settings, ...stores }
 
 // Backup: every store in one JSON file, photo blobs as base64 data URLs.
 const toDataURL = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+// Writes several stores in ONE transaction: all of it lands or none of it does (used after data migrations).
+export const replace = stores => new Promise((res, rej) => {
+  const names = Object.keys(stores), t = db.transaction(names, 'readwrite');
+  for (const n of names) { const o = t.objectStore(n); o.clear(); for (const r of stores[n]) o.put(r); }
+  t.oncomplete = res; t.onerror = t.onabort = () => rej(t.error);
+});
+// Safety copies live in kv as 'safety-*' records: everything except photos (small enough to keep a few).
+const isSafety = k => String(k.id).startsWith('safety');
+export async function snapshot() {
+  const out = { at: Date.now(), schemaVersion: SCHEMA };
+  for (const s of STORES) if (s !== 'photos') out[s] = s === 'kv' ? (await all('kv')).filter(k => !isSafety(k)) : await all(s);
+  return out;
+}
+export async function restoreSnapshot(snap) {
+  const stores = Object.fromEntries(STORES.filter(s => s !== 'photos' && s !== 'kv').map(s => [s, snap[s] || []]));
+  await replace(stores);
+  for (const k of snap.kv || []) await put('kv', k); // settings + history; the safety copies themselves stay
+}
 export async function exportAll() {
   const out = { app: 'haight-family', exportedAt: new Date().toISOString(), schemaVersion: SCHEMA };
-  for (const s of STORES) out[s] = await all(s);
+  for (const s of STORES) out[s] = s === 'kv' ? (await all('kv')).filter(k => !isSafety(k)) : await all(s);
   for (const p of out.photos) p.blob = await toDataURL(p.blob);
   return out;
 }

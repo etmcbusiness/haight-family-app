@@ -44,6 +44,13 @@ Everything lives only on this iPad. Back up every week or so (the dashboard remi
 - **Settings → Export backup** → the share sheet opens → **Save to Files** (or AirDrop it to a phone or Mac). One `.json` file holds everything, photos included.
 - **Settings → Import backup** → pick the file → confirm. This replaces everything on the iPad with the backup.
 
+## Your progress is safe across updates
+
+- Updates only replace the app's code; your tasks, ticks, notes and photos stay on the iPad.
+- The starter chores are only loaded on a completely empty iPad, never over existing data.
+- When an update has to change saved data, the app first keeps a copy, then writes the change in one step.
+- Once a day the app keeps a copy of everything (except photos). **Settings → Automatic copies → Restore** puts it back.
+
 ## Deploying changes
 
 Edit the files, then from this folder (Git Bash or Terminal):

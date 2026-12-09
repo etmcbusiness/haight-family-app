@@ -39,12 +39,18 @@ const minsText = m => (m[0] >= 60 && m[0] % 60 === 0 ? `${m[0] / 60} hr` : `${m
 // ---------- storage ----------
 async function load() {
   const kv = await DB.all('kv');
-  const settings = kv.find(k => k.id === 'settings');
-  if (!settings) { await resetData(); return load(); }
+  let settings = kv.find(k => k.id === 'settings');
+  if (!settings) { // only a truly empty iPad gets the starter chores; existing data is never wiped
+    if (!(await DB.all('items')).length && !(await DB.all('completions')).length) { await resetData(); return load(); }
+    settings = { ...DEFAULT_SETTINGS };
+  }
   for (const s of STORES) S[s] = await DB.all(s);
   const was = settings.schemaVersion || 1;
   S.settings = DB.migrate({ ...S, settings: { ...DEFAULT_SETTINGS, ...settings } }).settings; // migrations change S.items in place
-  if (was < DB.SCHEMA) { for (const s of ['items', 'cars']) { await DB.clear(s); for (const x of S[s]) await DB.put(s, x); } await DB.put('kv', S.settings); } // keep what the migrations changed (incl. removed tasks)
+  if (was < DB.SCHEMA) { // an update changed saved data: keep a copy first, then write the change all at once
+    await DB.put('kv', { ...(await DB.snapshot()), schemaVersion: was, id: 'safety-before-update' });
+    await DB.replace({ items: S.items, cars: S.cars }); await DB.put('kv', S.settings);
+  }
   if (S.settings.people.kiara.name === 'Kiara') { S.settings.people.kiara.name = 'Kiyara'; await DB.put('kv', S.settings); } // old misspelling
   S.history = kv.find(k => k.id === 'history') || { id: 'history', days: {} };
   S.completions.sort((a, b) => a.ts - b.ts);
@@ -93,6 +99,7 @@ function render() {
   S.shown = { peter: C.bar.peter.pct, kiara: C.bar.kiara.pct };
   S.justDone = null;
   if (S.view.name === 'plant') loadPhotos();
+  if (S.view.name === 'settings') listSafety();
   if (S.dimmed) renderDim();
 }
 const busy = () => !$('#sheet').hidden || !$('#modal').hidden || document.activeElement?.matches('input,textarea,select');
@@ -491,6 +498,8 @@ VIEWS.settings = () => {
       <div class="two-btns"><button class="etm-btn" data-act="export">Export backup</button><label class="back-link">Import backup<input type="file" accept="application/json,.json" data-import hidden></label></div></section>
     <section class="glass card"><h2>Bills</h2><p class="hint">The Budget tile opens EveryDollar. Add or change the bills this app reminds you about here.</p><button class="back-link" data-act="go" data-v="section" data-s="budget">Edit bills</button></section>
     <section class="glass card"><h2>Coming later</h2><p class="hint">📅 Google Calendar connection · 💸 EveryDollar sync (not possible yet: EveryDollar has no public API)</p></section>
+    <section class="glass card"><h2>Automatic copies</h2><p class="hint">The app keeps a copy of everything once a day (and before any update changes saved data). Photos are only in the backup file.</p>
+      <div class="safety-list" id="safety-list"><small>Looking…</small></div></section>
     <section class="glass card"><h2>Start over</h2><p class="hint">Puts back the preloaded chores and deletes everything else (plants, photos, bills, lists, history).</p>
       <button class="back-link admin-danger" data-act="reset">Reset to preloaded defaults</button></section>
     <p class="version">The Haight Family · version ${esc(S.version || 'dev')} · data schema ${s.schemaVersion}${S.note ? `<br>Latest change: ${esc(S.note)}` : ''}</p></div></div>`;
@@ -797,6 +806,11 @@ const ACTS = {
     if (d.k === 'grocery') sheet(`<form data-form="quick"><input type="hidden" name="tab" value="groceries">${head('Add to the grocery list')}
       ${field('Item', '<input name="name" required placeholder="e.g. Avocados" autocomplete="off">')}${field('Need it by (optional)', `<input type="date" name="needBy" min="${C.today}">`)}${foot('Add to list')}</form>`, 'menu');
   },
+  'safety-restore': async d => {
+    const snap = await DB.get('kv', d.id);
+    if (!snap || !await ask('Restore this copy?', `Everything except photos goes back to how it was on ${new Date(snap.at).toLocaleString()}.`, 'Restore', true)) return;
+    await DB.restoreSnapshot(snap); location.reload();
+  },
   'note-seen': async d => { const n = S.notes.find(x => x.id === d.id); n.seen = !n.seen; await upsert('notes', n); render(); },
   'note-pin': async d => { const n = S.notes.find(x => x.id === d.id); n.pinned = !n.pinned; await upsert('notes', n); render(); },
   'note-done': async d => { const n = S.notes.find(x => x.id === d.id), was = n.done; n.done = was ? null : L.now(); await upsert('notes', n); render(); if (!was) toast({ text: '<b>Note done</b>', ms: 5000, undo: async () => { n.done = null; await upsert('notes', n); } }); },
@@ -1028,8 +1042,27 @@ async function runAutopay() {
     item.due = next; await upsert('items', item);
   }
 }
+// Once a day: a copy of everything (except photos) kept on the iPad, restorable from Settings. The day before's copy is kept too.
+async function listSafety() {
+  const box = $('#safety-list');
+  if (!box) return;
+  const copies = (await Promise.all(['safety-daily', 'safety-previous', 'safety-before-update'].map(id => DB.get('kv', id)))).filter(Boolean);
+  const label = { 'safety-daily': "Today's copy", 'safety-previous': 'The copy before that', 'safety-before-update': 'Before the last data update' };
+  box.innerHTML = copies.length ? copies.map(c => `<div class="safety-row"><span><b>${label[c.id]}</b><small>${new Date(c.at).toLocaleString()}</small></span><button class="back-link" data-act="safety-restore" data-id="${c.id}">Restore</button></div>`).join('') : '<small>The first copy is made within a minute.</small>';
+}
+async function dailySafetyCopy() {
+  const today = L.dayKey();
+  if (S.settings.lastSafety === today) return;
+  try {
+    const prev = await DB.get('kv', 'safety-daily');
+    if (prev) await DB.put('kv', { ...prev, id: 'safety-previous' });
+    await DB.put('kv', { ...(await DB.snapshot()), id: 'safety-daily' });
+    S.settings.lastSafety = today; await saveSettings();
+  } catch { /* try again next minute */ }
+}
 async function tick() {
   await runAutopay();
+  await dailySafetyCopy();
   keepAwake();
   if (!busy()) render(); else { derive(); if (S.dimmed) renderDim(); }
 }
@@ -1276,6 +1309,7 @@ async function start() {
   wake();
   keepAwake();
   scheduleTick();
+  dailySafetyCopy();
   setInterval(async () => {
     const v = await fetchVersion();
     if (!v) return;
