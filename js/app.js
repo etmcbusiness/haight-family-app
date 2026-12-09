@@ -100,8 +100,12 @@ function render() {
   S.justDone = null;
   if (S.view.name === 'plant') loadPhotos();
   if (S.view.name === 'settings') listSafety();
+  markScrollable();
   if (S.dimmed) renderDim();
 }
+// A column fades at the bottom only while more tasks are hidden below (so nothing is ever covered at the end).
+function markScrollable() { document.querySelectorAll('.cadence .col-list').forEach(l => l.classList.toggle('more', l.scrollTop + l.clientHeight < l.scrollHeight - 4)); }
+document.addEventListener('scroll', e => e.target.classList?.contains('col-list') && markScrollable(), true);
 const busy = () => !$('#sheet').hidden || !$('#modal').hidden || document.activeElement?.matches('input,textarea,select');
 
 const pct = x => Math.round(x * 100) + '%';

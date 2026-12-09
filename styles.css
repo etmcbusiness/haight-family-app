@@ -610,7 +610,8 @@ details.card .notes { margin-top: 12px; }
 @keyframes shoot { 0%, 96% { opacity: 0; transform: translate(0, 0) rotate(-18deg); } 97% { opacity: 1; } 100% { opacity: 0; transform: translate(-260px, 85px) rotate(-18deg); } }
 @media (prefers-reduced-motion: reduce) { .cloud, .shoot, .star, .orb::before, .dim-note { animation: none !important; } }
 /* home columns: a soft fade at the bottom says "there's more below, scroll" */
-.cadence .col-list { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); padding-bottom: 24px; }
+.cadence .col-list { padding-bottom: 8px; }
+.cadence .col-list.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 26px), transparent); mask-image: linear-gradient(#000 calc(100% - 26px), transparent); } /* fade only while there's more below */
 
 /* ---------- weather (78748) under the date ---------- */
 .clock .wx-line { margin-top: 4px; font-size: 17px; font-weight: 700; color: var(--ink-soft); }
@@ -636,3 +637,17 @@ details.card .notes { margin-top: 12px; }
 .safety-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 14px; background: rgba(255, 255, 255, .7); }
 .safety-row span { display: grid; }
 .safety-row .back-link { margin: 0; min-height: 44px; }
+
+/* tighter clock area so the task columns get more room */
+.clock b { font-size: 62px; }
+.clock span { font-size: 18px; margin-top: 2px; }
+.clock .wx-line { margin-top: 2px; font-size: 16px; }
+.clock .wx-line b { font-size: 17px; }
+.soon-line { min-height: 26px; font-size: 14.5px; }
+.soon-line:first-of-type { margin-top: 2px; }
+.home { gap: 12px; }
+.cadence { grid-template-columns: 1fr 1.1fr 1fr .96fr; } /* Weekly is the longest list */
+.cadence .row-main { padding: 6px 6px; }
+.cadence .row-text b { line-height: 1.18; }
+@media (orientation: portrait), (max-width: 999px) { .cadence { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .cadence { grid-template-columns: 1fr; } }
