@@ -54,7 +54,7 @@ body.dimmed { --cap: #12070F; }
 .bg .cap { position: absolute; top: 0; left: 0; right: 0; height: 110px; background: linear-gradient(var(--cap) 0 60%, transparent); }
 @media (display-mode: standalone) {
   #app { padding-top: calc(max(var(--safe-t), 24px) + 14px); }
-  .home { min-height: calc(100dvh - 28px - max(var(--safe-t), 24px) - var(--safe-b)); }
+  .home { min-height: calc(100dvh - 28px - max(var(--safe-t), 24px) - var(--safe-b) - var(--dock-h)); }
 }
 
 
@@ -80,7 +80,7 @@ body.dimmed { --cap: #12070F; }
 .flag { color: var(--red); font-size: 22px; font-weight: 900; }
 
 /* ---------- home: clock + Chaos & Order, up next, rooms. Calm by default, loud only when something needs doing ---------- */
-.home { display: grid; gap: 14px; grid-template-rows: auto auto 1fr auto; min-height: calc(100dvh - 28px - var(--safe-t) - var(--safe-b)); }
+.home { display: grid; gap: 14px; grid-template-rows: auto auto 1fr; min-height: calc(100dvh - 28px - var(--safe-t) - var(--safe-b) - var(--dock-h)); }
 .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand h1 { font-size: 21px; font-weight: 800; letter-spacing: .01em; }
@@ -153,7 +153,14 @@ body.dimmed { --cap: #12070F; }
 .empty { color: var(--ink-soft); font-weight: 700; text-align: center; padding: 14px; margin: 0; }
 
 /* the rooms, as one quiet row of icons */
-.dock { display: grid; grid-template-columns: repeat(14, 1fr); gap: 2px; padding: 6px; border-radius: 22px; }
+/* pinned to the bottom of every page; --dock-h is the room it takes (bar + gap above it) */
+:root { --dock-h: 92px; }
+.dock { position: fixed; z-index: 20; left: calc(18px + var(--safe-l)); right: calc(18px + var(--safe-r)); bottom: calc(12px + var(--safe-b));
+  display: grid; grid-template-columns: repeat(15, 1fr); gap: 2px; padding: 6px; border-radius: 22px; background: rgba(255, 255, 255, .72); }
+.dock-btn.on { background: rgba(255, 255, 255, .95); box-shadow: 0 4px 14px rgba(226, 104, 146, .22); }
+.dock-btn.on .dock-name { color: var(--deep); }
+.dock-home { border-left: 1px solid rgba(231, 132, 159, .25); border-radius: 0 16px 16px 0; }
+.dock-home .mark { width: 30px; height: 30px; }
 .dock-btn { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 64px; padding: 4px 0; border-radius: 16px; }
 .dock-btn:active { background: rgba(255, 255, 255, .6); }
 .dock-art { width: 48px; height: 36px; display: grid; place-items: center; }
@@ -165,17 +172,16 @@ body.dimmed { --cap: #12070F; }
 
 /* landscape iPad: the dashboard fits one screen */
 @media (orientation: landscape) and (min-width: 1000px) {
-  .home { height: calc(100dvh - 28px - var(--safe-t) - var(--safe-b)); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .home { height: calc(100dvh - 28px - var(--safe-t) - var(--safe-b) - var(--dock-h)); grid-template-rows: auto auto minmax(0, 1fr); }
 }
 @media (orientation: portrait), (max-width: 999px) {
   .hero-row { grid-template-columns: 1fr; gap: 14px; }
   .clock { text-align: center; }
   .cadence { grid-template-columns: 1fr 1fr; }
-  .dock { grid-template-columns: repeat(7, 1fr); }
+  .dock { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 76px; overflow-x: auto; -webkit-overflow-scrolling: touch; } /* one scrolling row */
 }
 @media (max-width: 640px) {
   .cadence { grid-template-columns: 1fr; }
-  .dock { grid-template-columns: repeat(4, 1fr); }
   .clock b { font-size: 60px; }
   .hero-who { flex-wrap: wrap; }
 }
@@ -207,7 +213,7 @@ body.dimmed { --cap: #12070F; }
 .sample .row-main { cursor: default; }
 
 /* ---------- pages ---------- */
-.page { max-width: 1320px; margin: 0 auto; padding-bottom: 120px; }
+.page { max-width: 1320px; margin: 0 auto; padding-bottom: calc(var(--dock-h) + 40px); }
 .page-head { display: flex; align-items: center; gap: 14px; padding: 8px 12px; margin-bottom: 12px; position: sticky; top: calc(6px + var(--safe-t)); z-index: 5; background: var(--glass-hi); }
 .page-head h1 { font-size: 28px; font-weight: 900; flex: 1; }
 .page-art { width: 84px; height: 62px; flex: none; }
@@ -384,7 +390,7 @@ input.huge { font-size: 36px !important; font-weight: 900; text-align: center; m
 .day.out { opacity: .4; }
 .day:disabled { opacity: .25; cursor: default; }
 .day.is-today { border: 2px solid var(--p1); }
-#toast { position: fixed; left: 50%; bottom: calc(18px + var(--safe-b)); transform: translateX(-50%); z-index: 50; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; padding: 10px 12px 10px 18px; width: max-content; max-width: calc(100% - 32px); background: rgba(255, 255, 255, .92); border-radius: 22px; box-shadow: 0 14px 40px rgba(120, 40, 70, .25); border: 1px solid #fff; animation: rise .25s ease-out; }
+#toast { position: fixed; left: 50%; bottom: calc(var(--dock-h) + 8px + var(--safe-b)); transform: translateX(-50%); z-index: 50; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; padding: 10px 12px 10px 18px; width: max-content; max-width: calc(100% - 32px); background: rgba(255, 255, 255, .92); border-radius: 22px; box-shadow: 0 14px 40px rgba(120, 40, 70, .25); border: 1px solid #fff; animation: rise .25s ease-out; }
 .toast-text { font-weight: 700; }
 .who { display: flex; gap: 6px; align-items: center; font-weight: 800; color: var(--ink-soft); font-size: 15px; }
 .who button { min-height: var(--tap); min-width: 92px; border-radius: 16px; font-weight: 900; background: #fff; border: 2px solid var(--pc); color: var(--ink); }
@@ -455,7 +461,7 @@ body.dimmed #view *, body.dimmed #view *::after { animation-play-state: paused !
 
 /* Home Screen app: the header sits below the status bar band, so the one-screen dashboard is that much shorter */
 @media (display-mode: standalone) and (orientation: landscape) and (min-width: 1000px) {
-  .home { height: calc(100dvh - 28px - max(var(--safe-t), 24px) - var(--safe-b)); }
+  .home { height: calc(100dvh - 28px - max(var(--safe-t), 24px) - var(--safe-b) - var(--dock-h)); }
 }
 
 /* pull down to update */

@@ -87,6 +87,7 @@ function render() {
   for (const p of ['peter', 'kiara']) document.documentElement.style.setProperty('--' + p, color(p));
   const y = scrollY;
   $('#view').innerHTML = (VIEWS[S.view.name] || VIEWS.home)();
+  $('#dock').innerHTML = dockHTML();
   scrollTo(0, y);
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('[data-w]').forEach(el => { el.style.width = el.dataset.w; })));
   S.shown = { peter: C.bar.peter.pct, kiara: C.bar.kiara.pct };
@@ -120,7 +121,6 @@ VIEWS.home = () => {
     </header>
     <section class="hero-row"><div class="clock"><b>${fmtClock.format(L.now())}</b><span>${fmtLong.format(L.now())}</span></div>${barHTML()}</section>
     <div class="cadence">${L.CADENCES.map(cadenceCol).join('')}</div>
-    <nav class="dock glass" aria-label="Rooms">${SECTIONS.map(([id]) => dockBtn(id)).join('')}</nav>
   </div>`;
 };
 
@@ -141,14 +141,20 @@ function cadenceCol([key, label]) {
 }
 
 const SHORT = { kitchen: 'Kitchen', living: 'Living', bathroom: 'Bath', gym: 'Gym', garage: 'Garage' };
-function dockBtn(id) {
+// The bottom bar, on every page: the rooms, then Home (the dashboard) on the far right. The current page is highlighted.
+function dockHTML() {
+  const v = S.view, here = v.name === 'home' ? 'home' : v.name === 'section' ? v.s : v.name === 'plant' ? 'plants' : '';
+  return SECTIONS.map(([id]) => dockBtn(id, here === id)).join('')
+    + `<button class="dock-btn dock-home ${here === 'home' ? 'on' : ''}" data-act="home" aria-label="Home dashboard"><span class="dock-art">${Art.mark()}</span><span class="dock-name">Home</span></button>`;
+}
+function dockBtn(id, on) {
   const items = sec(id), todo = items.filter(open);
   let n = todo.length, hot = maxPulse(todo) && maxPulse(todo) <= 2, art = Art.SECTION_ART[id];
   if (id === 'car' && S.cars[0]) { const c = S.cars[0]; art = () => Art.car(c.style, c.body, c.trim); }
   if (id === 'groceries') n = S.groceries.filter(g => g.onList && !g.inCart).length;
   if (id === 'reminders') { const r = S.reminders.filter(r => !r.done && r.date && r.date <= C.today); n = r.length; hot = r.some(x => x.date < C.today); }
   if (id === 'calendar') n = 0;
-  return `<button class="dock-btn" ${id === 'budget' ? 'data-act="everydollar"' : `data-act="go" data-v="section" data-s="${id}"`}>
+  return `<button class="dock-btn ${on ? 'on' : ''}" ${id === 'budget' ? 'data-act="everydollar"' : `data-act="go" data-v="section" data-s="${id}"`}>
     <span class="dock-art">${art()}</span><span class="dock-name">${SHORT[id] || SECTION_NAME[id]}</span>${n ? `<i class="dot ${hot ? 'hot' : ''}">${n}</i>` : ''}</button>`;
 }
 
