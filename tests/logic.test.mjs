@@ -48,7 +48,7 @@ test('bar weights, Still good counts, Needs it does not, skipped drops out', () 
   assert.equal(skipped.peter.pct, 0); // still 0 done, but total shrank:
   const x = world('2026-12-01', items => [C(items.find(i => i.name === 'Clear the sink & load dishwasher'), 'skip', '2026-12-01', { until: '2026-12-03' }), C(items.find(i => i.name === 'Unload dishwasher'), 'done', '2026-12-01')]);
   assert.equal(L.bar(x.items, x.st).peter.pct, 8 / (total - 8));
-  // Peter doing Kiara's item fills Kiara's half
+  // Peter doing Kiyara's item fills Kiyara's half
   const k = world('2026-12-01', items => [{ ...C(items.find(i => i.name === 'Pick up / straighten'), 'done', '2026-12-01'), by: 'peter' }]);
   const kb = L.bar(k.items, k.st);
   assert.ok(kb.kiara.pct > 0); assert.equal(kb.peter.pct, 0);

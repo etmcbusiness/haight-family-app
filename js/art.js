@@ -144,7 +144,7 @@ export const reminders = () => svg(`
   <g class="swing"><path d="M60 14v6" ${L}/><path d="M42 60V44q0-18 18-18t18 18v16l6 8H36z" fill="var(--p2)" ${L}/><circle cx="60" cy="72" r="5" fill="var(--p1)" ${L} stroke-width="2"/></g>
   ${sparkle(92, 28, 5, 0)}${sparkle(28, 34, 4, 1.4)}`);
 
-// The app mark: Peter's and Kiara's pillars joined by the shared split bar (icons/icon.svg is the same drawing).
+// The app mark: Peter's and Kiyara's pillars joined by the shared split bar (icons/icon.svg is the same drawing).
 export const mark = (cls = '') => `<svg class="mark ${cls}" viewBox="0 0 64 64" aria-hidden="true">
   <rect x="12" y="6" width="12" height="52" rx="6" fill="var(--peter)"/><rect x="40" y="6" width="12" height="52" rx="6" fill="var(--kiara)"/>
   <g stroke="var(--mark-cut)" stroke-width="3" paint-order="stroke"><path d="M10 24h21v14H10a7 7 0 0 1 0-14z" fill="var(--peter)"/><path d="M33 24h21a7 7 0 0 1 0 14H33z" fill="var(--kiara)"/></g></svg>`;

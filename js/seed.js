@@ -9,7 +9,7 @@ export const SECTION_NAME = Object.fromEntries(SECTIONS);
 
 export const DEFAULT_SETTINGS = {
   id: 'settings', schemaVersion: 1,
-  people: { peter: { name: 'Peter', color: '#F2547F' }, kiara: { name: 'Kiara', color: '#D96FD0' } },
+  people: { peter: { name: 'Peter', color: '#F2547F' }, kiara: { name: 'Kiyara', color: '#D96FD0' } },
   weights: { 1: 8, 2: 4, 3: 3, 4: 1 },
   dimSecs: 60, dimLevel: 0.7, burnIn: true, sound: false,
   lastBackup: null, trashDay: null,

@@ -44,6 +44,7 @@ async function load() {
   for (const s of STORES) S[s] = await DB.all(s);
   // shortcut: migrations only touch settings today; save the other stores too when one changes them.
   S.settings = DB.migrate({ ...S, settings: { ...DEFAULT_SETTINGS, ...settings } }).settings;
+  if (S.settings.people.kiara.name === 'Kiara') { S.settings.people.kiara.name = 'Kiyara'; await DB.put('kv', S.settings); } // old misspelling
   S.history = kv.find(k => k.id === 'history') || { id: 'history', days: {} };
   S.completions.sort((a, b) => a.ts - b.ts);
   S.items.sort((a, b) => a.order - b.order);
@@ -173,7 +174,7 @@ function tile(id) {
   }
   if (!line && todo.length && id !== 'garage') line = `${todo.length} to do`;
   const flagged = items.some(i => C.st[i.id].flagged);
-  return `<button class="tile glass ${pulse ? 'pulse-' + pulse : ''}" data-act="go" data-v="section" data-s="${id}">
+  return `<button class="tile glass ${pulse ? 'pulse-' + pulse : ''}" ${id === 'budget' ? 'data-act="everydollar"' : `data-act="go" data-v="section" data-s="${id}"`}>
     <span class="tile-art">${art()}${extra}</span><b>${SECTION_NAME[id]}</b>${line ? `<span class="line ${pulse ? 'hot' : ''}">${flagged ? '⚑ ' : ''}${esc(line)}</span>` : ''}</button>`;
 }
 
@@ -348,7 +349,7 @@ BODIES.budget = id => {
   const paid = S.completions.filter(c => ids.has(c.itemId) && c.day.startsWith(month) && (c.action === 'done' || c.action === 'autopaid'));
   const stillDue = bills.filter(b => b.due?.startsWith(month) || (b.due && b.due < C.today));
   const sum = a => a.reduce((t, x) => t + (+x.amount || 0), 0);
-  return `<a class="etm-btn wide ed" href="https://www.everydollar.com/app" target="_blank" rel="noopener">Open EveryDollar ↗</a>
+  return `<button class="etm-btn wide ed" data-act="everydollar">Open EveryDollar</button>
     <div class="summary"><div class="glass card"><small>Paid this month</small><b>${money(sum(paid))}</b><small>${paid.length} bill${paid.length === 1 ? '' : 's'}</small></div>
       <div class="glass card"><small>Still due this month</small><b class="${stillDue.length ? 'red' : ''}">${money(sum(stillDue))}</b><small>${stillDue.length} bill${stillDue.length === 1 ? '' : 's'} · pay-bills session ~15 min</small></div></div>
     <h2 class="group">Bills</h2>
@@ -401,6 +402,7 @@ VIEWS.settings = () => {
       <div class="four-col">${[1, 2, 3, 4].map(n => `<label class="field">${n} · ${QUAD[n]}<input type="number" min="0" max="50" data-set="w:${n}" value="${s.weights[n]}" inputmode="numeric"></label>`).join('')}</div></section>
     <section class="glass card"><h2>Backup</h2><p class="hint">Last backup: <b>${last}</b>. Everything lives only on this iPad — export a backup now and then (AirDrop or save it to Files).</p>
       <div class="two-btns"><button class="etm-btn" data-act="export">Export backup</button><label class="back-link">Import backup<input type="file" accept="application/json,.json" data-import hidden></label></div></section>
+    <section class="glass card"><h2>Bills</h2><p class="hint">The Budget tile opens EveryDollar. Add or change the bills this app reminds you about here.</p><button class="back-link" data-act="go" data-v="section" data-s="budget">Edit bills</button></section>
     <section class="glass card"><h2>Coming later</h2><p class="hint">📅 Google Calendar connection · 💸 EveryDollar sync (not possible yet: EveryDollar has no public API)</p></section>
     <section class="glass card"><h2>Start over</h2><p class="hint">Puts back the preloaded chores and deletes everything else (plants, photos, bills, lists, history).</p>
       <button class="back-link admin-danger" data-act="reset">Reset to preloaded defaults</button></section>
@@ -643,6 +645,12 @@ function celebrate(b0, b1) {
 // ---------- click handlers ----------
 const ACTS = {
   home: () => { S.view = { name: 'home' }; S.edit = false; render(); scrollTo(0, 0); },
+  // Opens the EveryDollar app, never the website. shortcut: the app's link name isn't published; if it doesn't open, the App Store page (with its Open button) shows instead.
+  everydollar: () => {
+    const t = setTimeout(() => { if (document.visibilityState === 'visible') location.href = 'itms-apps://apps.apple.com/app/id942571931'; }, 1500);
+    document.addEventListener('visibilitychange', () => clearTimeout(t), { once: true });
+    location.href = 'everydollar://';
+  },
   go: d => { S.view = { name: d.v, s: d.s }; S.edit = false; render(); scrollTo(0, 0); },
   person: d => { S.view = { name: 'person', p: d.p }; render(); scrollTo(0, 0); },
   plant: d => { S.view = { name: 'plant', id: d.id }; render(); scrollTo(0, 0); },

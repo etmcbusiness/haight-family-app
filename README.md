@@ -1,6 +1,6 @@
 # The Haight Family
 
-A home command center for Peter and Kiara. It runs all day on one iPad on the wall: one glance shows what needs doing, by whom, and how urgent it is; one tap checks it off.
+A home command center for Peter and Kiyara. It runs all day on one iPad on the wall: one glance shows what needs doing, by whom, and how urgent it is; one tap checks it off.
 
 **Live:** https://etmcbusiness.github.io/haight-family-app/
 
@@ -80,16 +80,16 @@ node --test tests/logic.test.mjs
 - **Monthly** means the same date next month (Jan 31 → Feb 28).
 - **Top Priorities** shows up to 6: overdue/flagged first, then by priority, with reminders due today after the P1s.
 - **Streaks** count days the bar was at 100% when the day ended (or is at 100% now, for today).
-- **Chaos & Order** is the name of the shared bar (it was "Home Health"): the % of today's weighted chores that are in order, Peter's half on the left and Kiara's on the right. Tap a half to open that person's page.
+- **Chaos & Order** is the name of the shared bar (it was "Home Health"): the % of today's weighted chores that are in order, Peter's half on the left and Kiyara's on the right. Tap a half to open that person's page.
 - **Home screen** is kept quiet: clock, Chaos & Order, Up next (6 most important) and the rooms. A room only shows a label when something needs doing; its picture stays still on the home screen and moves on the room's own page.
 - **Moving background:** slow drifting colour clouds and two waves (like Roku's). Colours and speed are the `--bg-*`, `--wave-*` and `--bg-speed` tokens at the top of `styles.css`.
 - **Dim (screen saver):** the app hides and the same background turns dark plum behind the clock, the date, the Chaos & Order bar and red dots for urgent (P1/P2, overdue or flagged) items. The dim content shifts up to ±20px every 3 minutes. The status bar is see-through, so dim mode is dark edge to edge.
-- **Logo:** an H made of two pillars (Peter's and Kiara's colours) joined by the shared split bar.
-- **Colors:** Peter `#F2547F` (rose), Kiara `#D96FD0` (orchid pink) — both editable in Settings.
+- **Logo:** an H made of two pillars (Peter's and Kiyara's colours) joined by the shared split bar.
+- **Colors:** Peter `#F2547F` (rose), Kiyara `#D96FD0` (orchid pink) — both editable in Settings.
 - **Font:** Nunito from Google Fonts; it's cached for offline use after the first load.
 - **Plant photo date stamp** is an overlay label on the photo, not burned into the image.
 - **Calendar** shows the next 14 days; work/school schedules repeat on the chosen weekdays.
-- **EveryDollar** button opens `https://www.everydollar.com/app` (iOS hands it to the app if installed). If it opens the website instead, the website works the same.
+- **Budget tile** opens the EveryDollar app directly (never the website); if iPadOS doesn't recognise the app's link, the App Store page opens instead with an **Open** button. Bills this app tracks are edited in **Settings → Bills**.
 - **Time zone** is always America/Chicago, even if the iPad is set to something else.
 - Deleting an item leaves its old history records in the database (harmless, tiny).
 
