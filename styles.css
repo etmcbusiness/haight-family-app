@@ -47,9 +47,16 @@ body.dimmed {
 .wave.w2 { height: 36vh; }
 .wave.w2 path { fill: var(--wave-2); }
 /* the drift itself is stepped from js/app.js (drift), 4 steps a second, to save battery */
-/* status bar (black-translucent): a soft scrim keeps its white text readable on the light background */
-body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--safe-t); z-index: 30; pointer-events: none; background: linear-gradient(rgba(150, 60, 95, .28), rgba(150, 60, 95, .08)); }
-body.dimmed::before { display: none; }
+/* status bar: iPadOS 26+ draws a frosted glass band over the top of a Home Screen web app and blurs whatever is under it.
+   A flat cap in the page colour (light, or dark plum when dimmed) gives it nothing to show, so the band blends in. */
+:root { --cap: #FFF6F9; }
+body.dimmed { --cap: #12070F; }
+.bg .cap { position: absolute; top: 0; left: 0; right: 0; height: 110px; background: linear-gradient(var(--cap) 0 60%, transparent); }
+@media (display-mode: standalone) {
+  #app { padding-top: calc(max(var(--safe-t), 24px) + 14px); }
+  .home { min-height: calc(100dvh - 28px - max(var(--safe-t), 24px) - var(--safe-b)); }
+}
+
 
 .glass {
   background: var(--glass); border: 1px solid var(--glass-edge); border-radius: var(--r);
@@ -442,4 +449,9 @@ body.dimmed #view *, body.dimmed #view *::after { animation-play-state: paused !
   .art *, .bg i, .wave, .mark.dance, .pop, .pop .check, .sheet, #toast { animation: none !important; }
   .fill { transition: none; }
   /* pulses stay (they carry meaning) but only fade, they do not move */
+}
+
+/* Home Screen app: the header sits below the status bar band, so the one-screen dashboard is that much shorter */
+@media (display-mode: standalone) and (orientation: landscape) and (min-width: 1000px) {
+  .home { height: calc(100dvh - 28px - max(var(--safe-t), 24px) - var(--safe-b)); }
 }

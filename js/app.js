@@ -877,7 +877,7 @@ function dim() {
   if (S.updateReady) applyUpdate();
 }
 function undim() { S.dimmed = false; document.body.classList.remove('dimmed'); $('#dim').hidden = true; themeColor(); wake(); }
-const themeColor = () => { $('meta[name=theme-color]').content = S.dimmed ? '#12070F' : '#FFE9F0'; };
+const themeColor = () => { $('meta[name=theme-color]').content = S.dimmed ? '#12070F' : '#FFF6F9'; };
 // Background drift, stepped 4 times a second instead of 60: the soft shapes move a few pixels per step, which still reads
 // as slow motion, and the iPad's graphics chip sleeps between steps. Loop lengths are in seconds; --bg-speed scales them.
 const DRIFT = [[24, 16, 46, 0], [-26, -14, 62, 1], [-30, 18, 78, 2], [16, 26, 70, 3]]; // x vw, y vh, seconds, phase
