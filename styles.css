@@ -596,3 +596,16 @@ details.card .notes { margin-top: 12px; }
 .room-list .row-more { display: flex; align-items: center; justify-content: center; border-left: 0; color: var(--ink-soft); } /* ••• where there is room for it */
 .note-pill.empty { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (orientation: portrait), (max-width: 999px) { .clock { justify-items: center; } }
+
+/* resting screen: clouds drift across by day, a shooting star now and then at night */
+.cloud { position: absolute; left: -20vw; width: 16vw; height: 5vw; border-radius: 5vw; background: rgba(255, 240, 246, .1); filter: blur(2px); animation: cloud 240s linear infinite; }
+.cloud::before, .cloud::after { content: ''; position: absolute; border-radius: 50%; background: inherit; }
+.cloud::before { width: 7vw; height: 7vw; left: 2.5vw; top: -3.5vw; }
+.cloud::after { width: 5vw; height: 5vw; left: 8vw; top: -2.2vw; }
+.cloud.c1 { top: 10%; }
+.cloud.c2 { top: 38%; transform: scale(.7); animation-duration: 330s; animation-delay: -120s; opacity: .8; }
+.cloud.c3 { top: 62%; transform: scale(.5); animation-duration: 420s; animation-delay: -300s; opacity: .6; }
+@keyframes cloud { to { left: 120vw; } }
+.shoot { position: absolute; top: 12%; left: 70%; width: 120px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(255, 255, 255, .9), transparent); opacity: 0; transform: rotate(-18deg); animation: shoot 41s ease-out infinite 6s; }
+@keyframes shoot { 0%, 96% { opacity: 0; transform: translate(0, 0) rotate(-18deg); } 97% { opacity: 1; } 100% { opacity: 0; transform: translate(-260px, 85px) rotate(-18deg); } }
+@media (prefers-reduced-motion: reduce) { .cloud, .shoot, .star, .orb::before, .dim-note { animation: none !important; } }

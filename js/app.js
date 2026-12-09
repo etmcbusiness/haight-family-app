@@ -1014,7 +1014,7 @@ function skyHTML() {
   const P = (u, a, c, e) => (1 - u) ** 2 * a + 2 * (1 - u) * u * c + u ** 2 * e;
   const x = P(f, 40, 500, 960) / 10, y = P(f, 280, -60, 280) / 3;
   const tint = !day ? 'night' : h < 8 ? 'dawn' : h >= 17.5 ? 'dusk' : 'day';
-  return `<div class="sky-tint ${tint}"></div>${day ? '' : STARS.map(([sx, sy, r, d]) => `<i class="star" style="left:${sx}%;top:${sy}%;width:${r}px;height:${r}px;animation-delay:${d}s"></i>`).join('')}
+  return `<div class="sky-tint ${tint}"></div>${day ? '<i class="cloud c1"></i><i class="cloud c2"></i><i class="cloud c3"></i>' : '<i class="shoot"></i>'}${day ? '' : STARS.map(([sx, sy, r, d]) => `<i class="star" style="left:${sx}%;top:${sy}%;width:${r}px;height:${r}px;animation-delay:${d}s"></i>`).join('')}
     <svg class="sky-arc" viewBox="0 0 1000 300" preserveAspectRatio="none"><path d="M40 280Q500-60 960 280" vector-effect="non-scaling-stroke"/></svg>
     <div class="orb ${day ? 'sun' : 'moon'}" style="left:${x}%;top:${y}%"></div>`;
 }
