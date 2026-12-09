@@ -1,4 +1,4 @@
 {
- "version": "2026.12.09-052534",
- "note": "Pull down shows if you're up to date, and the app now tells you when it updates"
+ "version": "2026.12.09-052859",
+ "note": "Pull down now checks GitHub right away"
 }

@@ -896,7 +896,17 @@ function burnShift() {
 }
 
 // ---------- updates, wake lock ----------
-async function fetchInfo() { try { return await (await fetch('version.json', { cache: 'no-store' })).json(); } catch { return {}; } }
+// The ?t= makes GitHub's servers and the iPad skip their caches, so a check is always current.
+async function fetchInfo() { try { return await (await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' })).json(); } catch { return {}; } }
+// True when GitHub already has a newer commit than the running version (pushed, still publishing — about a minute).
+async function publishing() {
+  const m = /^(\d{4})\.(\d\d)\.(\d\d)-(\d\d)(\d\d)(\d\d)$/.exec(S.version || '');
+  if (!m) return false;
+  try {
+    const c = await (await fetch('https://api.github.com/repos/etmcbusiness/haight-family-app/commits/main', { cache: 'no-store' })).json();
+    return Date.parse(c.commit.committer.date) - Date.UTC(m[1], m[2] - 1, m[3], m[4], m[5], m[6]) > 60e3;
+  } catch { return false; }
+}
 const fetchVersion = async () => (await fetchInfo()).version ?? null;
 async function applyUpdate() {
   try { await Promise.all((await caches.keys()).map(k => caches.delete(k))); } catch { /* reload anyway */ }
@@ -994,16 +1004,28 @@ function wire() {
     pullEl.textContent = pull.d >= PULL_AT ? '↻ Let go to update' : '↓ Pull to update';
     pullShow(pull.d);
   }, { passive: true });
+  async function checkNow() {
+    const update = () => { pullEl.textContent = 'Updating…'; applyUpdate(); };
+    const v = await fetchVersion();
+    if (!v) { pullEl.textContent = 'Offline, try again later'; return setTimeout(() => pullShow(0), 1800); } // never clear the offline copy without a connection
+    if (v !== S.version) return update();
+    if (await publishing()) { // pushed but not live yet: wait for it (up to 3 minutes) instead of saying "up to date"
+      for (let s = 0; s < 180; s += 5) {
+        pullEl.textContent = `New update publishing… ${s}s`;
+        await new Promise(r => setTimeout(r, 5000));
+        const n = await fetchVersion();
+        if (n && n !== S.version) return update();
+      }
+    }
+    pullEl.textContent = '✓ Already up to date';
+    setTimeout(() => pullShow(0), 1800);
+  }
   const pullEnd = () => {
     if (!pull) return;
     const go = pull.d >= PULL_AT; pull = null;
     if (!go) return pullShow(0);
-    pullEl.textContent = 'Checking…'; pullShow(PULL_AT);
-    fetchVersion().then(v => {
-      if (v && v !== S.version) { pullEl.textContent = 'Updating…'; return applyUpdate(); }
-      pullEl.textContent = v ? '✓ Already up to date' : 'Offline, try again later'; // never clear the offline copy without a connection
-      setTimeout(() => pullShow(0), 1600);
-    });
+    pullEl.textContent = 'Checking GitHub…'; pullShow(PULL_AT);
+    checkNow();
   };
   document.addEventListener('touchend', pullEnd);
   document.addEventListener('touchcancel', pullEnd);
@@ -1037,7 +1059,7 @@ async function start() {
   setInterval(() => S.dimmed && burnShift(), 3 * 60e3);
   S.bgSpeed = +getComputedStyle(document.documentElement).getPropertyValue('--bg-speed') || 1;
   drift(); setInterval(drift, 250);
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js');
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
   window.__hf = { S, tick, setNow: L.setNow, dim, undim, render }; // test harness handle
 }
 start().catch(e => { document.body.innerHTML = `<p style="padding:40px;font:20px sans-serif">Something went wrong starting the app: ${esc(e.message)}</p>`; console.error(e); });
