@@ -165,7 +165,7 @@ test('migration 4 + laundry minutes: load 5, fold & put away 10', async () => {
   assert.deepEqual(data.items[0], { basket: true, mins: [5], foldMins: 10 });
   assert.deepEqual(data.items[1].mins, [15]);
   const b = data.items[0];
-  assert.equal(L.minsLeft(b, {}), 5); assert.equal(L.minsLeft(b, { stage: 'fold' }), 10);
+  assert.equal(L.minsLeft(b, {}), 15); assert.equal(L.minsLeft(b, { stage: 'fold' }), 10); // one tap does load + fold
 });
 
 test("two cars: Kiyara's Jeep with services, Peter's Car with none; an unset registration waits for a date", async () => {

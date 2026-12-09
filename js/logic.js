@@ -103,7 +103,7 @@ export function status(item, ctx) {
 }
 
 // Minutes still to do for one item that counts today.
-export const minsLeft = (item, s) => (s.stage === 'fold' ? item.foldMins ?? minsMid(item.mins) : minsMid(item.mins));
+export const minsLeft = (item, s) => (s.stage === 'fold' ? item.foldMins ?? minsMid(item.mins) : minsMid(item.mins) + (item.basket ? item.foldMins || 0 : 0)); // a basket: load + fold
 
 export function bar(items, st, weights = DEFAULT_WEIGHTS, people = ['peter', 'kiara']) {
   const out = {};

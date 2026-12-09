@@ -155,14 +155,14 @@ const VIEWS = {};
 VIEWS.home = () => {
   const backupDays = S.settings.lastBackup ? Math.floor((L.now() - S.settings.lastBackup) / 864e5) : null;
   const nudge = backupDays == null || backupDays > 7 ? `<button class="nudge" data-act="go" data-v="settings"><i></i>Backup due</button>` : '';
-  return `<div class="home">
+  return `<div class="home ${S.filter ? 'filtered' : ''}">
     <header class="top">
       <div class="brand">${Art.mark()}<h1>The Haight Family</h1></div>
       ${notePill()}
       <div class="top-right">${nudge}<button class="add-fab" data-act="quick-add" aria-label="Add something">＋ Add</button><button class="icon-btn" data-act="go" data-v="settings" aria-label="Settings">⚙︎</button></div>
     </header>
     <section class="hero-row"><div class="clock"><b>${fmtClock.format(L.now())}</b><span>${fmtLong.format(L.now())}</span>${weatherLine()}${comingUp()}</div>${barHTML()}</section>
-    <div class="cadence">${L.CADENCES.map(cadenceCol).join('')}</div>
+    ${filterBar()}<div class="cadence">${L.CADENCES.map(cadenceCol).join('')}</div>
   </div>`;
 };
 
@@ -171,22 +171,34 @@ const urgency = it => { const s = C.st[it.id]; return [(s.daysLeft < 0 || s.flag
 const byUrgency = (a, b) => { const A = urgency(a), B = urgency(b); return A[0] - B[0] || A[1] - B[1] || A[2] - B[2]; };
 const hm = m => { m = Math.round(m); return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`; }; // 105 -> "1h 45m"
 function cadenceCol([key, label]) {
-  const items = S.items.filter(i => !i.autopay && L.cadence(i, C.st[i.id]) === key);
+  const items = S.items.filter(i => !i.autopay && L.cadence(i, C.st[i.id]) === key && (!S.filter || i.section === S.filter));
   const state = Object.fromEntries(items.map(i => [i.id, L.homeState(i, C.st[i.id])]));
   const due = i => C.st[i.id].dueDay || '9999';
   const pick = (k, cmp) => items.filter(i => state[i.id] === k).sort(cmp);
   const list = [...pick('ready', byUrgency), ...pick('later', (a, b) => due(a).localeCompare(due(b))), ...pick('done', (a, b) => due(a).localeCompare(due(b)))];
-  const rems = key === 'daily' ? S.reminders.filter(r => !r.done && r.date && r.date <= C.today) : [];
+  const rems = key === 'daily' && !S.filter ? S.reminders.filter(r => !r.done && r.date && r.date <= C.today) : [];
+  const mins = S.filter ? items.filter(i => state[i.id] === 'ready').reduce((a, i) => a + L.minsLeft(i, C.st[i.id]), 0) : C.bar.peter.by[key] + C.bar.kiara.by[key];
   const n = rems.length + items.filter(i => state[i.id] === 'ready').length;
   return `<section class="col glass">
-    <header class="col-head"><h2>${label}</h2>${n ? `<span class="col-time">${hm(C.bar.peter.by[key] + C.bar.kiara.by[key])} total</span>` : ''}<span class="count ${n ? '' : 'ok'}">${n ? `${n} to do` : items.every(i => state[i.id] === 'done') ? '✓ All done' : 'Nothing due'}</span></header>
+    <header class="col-head"><h2>${label}</h2>${n ? `<span class="col-time">${hm(mins)} total</span>` : ''}<span class="count ${n ? '' : 'ok'}">${n ? `${n} to do` : !items.length ? 'None' : items.every(i => state[i.id] === 'done') ? '✓ All done' : 'Nothing due'}</span></header>
     <div class="col-list">${rems.map(remRow).join('')}${list.map(i => row(i, { home: state[i.id] })).join('')}</div></section>`;
 }
 
+// Room filter: a room button in the bottom bar shows just that room's tasks in the four columns.
+const FILTER_ROOMS = ['kitchen', 'laundry', 'living', 'bedroom', 'bathroom', 'trash', 'gym', 'garage', 'car', 'plants'];
+function filterBar() {
+  const id = S.filter;
+  if (!id) return '';
+  const extra = id === 'car' ? S.cars.filter(c => S.items.some(i => i.carId === c.id)).map(c => `<button class="chip" data-act="odo" data-id="${c.id}">🚗 Log odometer · ${esc(c.nick || c.name)}</button>`).join('')
+    : id === 'plants' ? '<button class="chip" data-act="edit-plant">🌱 Add a plant</button>' : '';
+  return `<div class="filter-bar glass"><span class="filter-art">${Art.SECTION_ART[id]()}</span><b>${SECTION_NAME[id]}</b><small>only this room</small>
+    <span class="filter-extra">${extra}</span><button class="text-btn" data-act="go" data-v="section" data-s="${id}">More…</button>
+    <button class="chip on" data-act="filter" data-s="${id}">✕ Show everything</button></div>`;
+}
 const SHORT = { kitchen: 'Kitchen', living: 'Living', bathroom: 'Bath', gym: 'Gym', garage: 'Garage' };
 // The bottom bar, on every page: Home (the dashboard) on the far left, then the rooms. The current page is highlighted.
 function dockHTML() {
-  const v = S.view, here = v.name === 'home' ? 'home' : v.name === 'section' ? v.s : v.name === 'plant' ? 'plants' : '';
+  const v = S.view, here = v.name === 'home' ? S.filter || 'home' : v.name === 'section' ? v.s : v.name === 'plant' ? 'plants' : '';
   return `<button class="dock-btn dock-home ${here === 'home' ? 'on' : ''}" data-act="home" aria-label="Home dashboard"><span class="dock-art">${Art.mark()}</span><span class="dock-name">Home</span></button>`
     + SECTIONS.map(([id]) => dockBtn(id, here === id)).join('');
 }
@@ -198,7 +210,7 @@ function dockBtn(id, on) {
   if (id === 'reminders') { const r = S.reminders.filter(r => !r.done && r.date && r.date <= C.today); n = r.length; hot = r.some(x => x.date < C.today); }
   if (id === 'calendar') n = 0;
   if (id === 'notes') n = openNotes().filter(x => !x.seen).length;
-  return `<button class="dock-btn ${on ? 'on' : ''}" ${id === 'budget' ? 'data-act="everydollar"' : `data-act="go" data-v="section" data-s="${id}"`}>
+  return `<button class="dock-btn ${on ? 'on' : ''}" ${id === 'budget' ? 'data-act="everydollar"' : FILTER_ROOMS.includes(id) ? `data-act="filter" data-s="${id}"` : `data-act="go" data-v="section" data-s="${id}"`}>
     <span class="dock-art">${art()}</span><span class="dock-name">${SHORT[id] || SECTION_NAME[id]}</span>${n ? `<i class="dot ${hot ? 'hot' : ''}">${n}</i>` : ''}</button>`;
 }
 
@@ -225,10 +237,11 @@ function shortDay(k) { // "today", "tomorrow", "Fri" within a week, else "Dec 15
 function homeLine(it, s, state) { // two words only: "To do" or "Done"; tasks not due yet just show their date, faded
   const room = (it.carId && S.cars.find(c => c.id === it.carId)?.nick) || SHORT[it.section] || SECTION_NAME[it.section], when = s.dueDay ? shortDay(s.dueDay) : '';
   if (s.skippedUntil) return `<span class="st later">Skipped until ${shortDay(s.skippedUntil)}</span> · ${room}`;
-  if (state === 'done') return `<span class="st done">Done</span> · ${room}${when ? ` · again ${when}` : ''}`;
+  const by = s.lastReset?.by && s.lastReset.by !== it.owner ? ` by ${esc(name(s.lastReset.by))}` : ''; // someone else did it
+  if (state === 'done') return `<span class="st done">Done${by}</span> · ${room}${when ? ` · again ${when}` : ''}`;
   if (state === 'later') return `${s.label ? s.label.replace('Log the odometer to start', 'Log odometer').replace('Set the registration date', 'Set the date') : s.learning ? 'Learning' : when ? 'Due ' + when : it.freq.t === 'trip' ? 'When the list needs a trip' : 'Later'} · ${room}`;
   const late = s.flagged ? 'Needs it' : s.daysLeft < 0 ? `${-s.daysLeft}d late` : '';
-  const step = it.basket ? (s.stage === 'fold' ? 'Fold &amp; put away · ' : 'Load · ') : '';
+  const step = it.basket && s.stage === 'fold' ? 'Fold &amp; put away · ' : '';
   return `<span class="st ready ${s.flagged || s.daysLeft < 0 ? 'red' : ''}">To do</span>${late ? ` · ${late}` : ''} · ${room} · ${step}${minsText([L.minsLeft(it, s)])}`;
 }
 function row(it, { compact, home } = {}) {
@@ -622,7 +635,7 @@ function tap(id, el) {
   const it = C.ctx.items[id], s = C.st[id];
   if (!it) return;
   if (s.complete || L.homeState(it, s) === 'done') return uncheck(id); // tapping a ticked task unticks it (Undo puts it back)
-  act(id, it.basket && s.stage !== 'fold' ? 'wash' : 'done', { el });
+  act(id, 'done', { el }); // one tap, even for laundry (no separate wash step)
 }
 
 // Takes back a "Needs it" flag (the latest one), with Undo.
@@ -651,11 +664,11 @@ const menuHead = (it, s) => `<div class="tm-head"><span class="who-dot" style="-
   <div class="tm-title"><h2>${esc(it.name)}</h2><small>${subLine(it, s)}</small></div><button class="tm-x" data-act="close" aria-label="Close">×</button></div>`;
 function openMenu(id) {
   const it = C.ctx.items[id], s = C.st[id], ticked = s.complete || L.homeState(it, s) === 'done';
-  const doneWord = it.bill ? 'Paid' : it.basket && s.stage !== 'fold' ? 'Start wash' : it.basket ? 'Folded' : 'Done';
+  const doneWord = it.bill ? 'Paid' : 'Done';
   sheet(`${menuHead(it, s)}
     ${it.done.length ? `<p class="tm-looks"><b>Done means:</b> ${it.done.map(esc).join(' · ')}</p>` : ''}${it.hint ? `<p class="tm-looks">${esc(it.hint)}</p>` : ''}
     <div class="tm-actions">
-      ${ticked ? `<button class="tm-btn" data-act="uncheck" data-id="${id}">↩ Uncheck</button>` : `<button class="tm-btn ok" data-act="do" data-a="${it.basket && s.stage !== 'fold' ? 'wash' : 'done'}" data-id="${id}">✓ ${doneWord}</button>`}
+      ${ticked ? `<button class="tm-btn" data-act="uncheck" data-id="${id}">↩ Uncheck</button>` : `<button class="tm-btn ok" data-act="do" data-a="done" data-id="${id}">✓ ${doneWord}</button>`}
       ${s.flagged ? `<button class="tm-btn" data-act="unflag" data-id="${id}">✕ Clear flag</button>` : `<button class="tm-btn warn" data-act="do" data-a="needsIt" data-id="${id}">⚑ Needs it</button>`}
       <button class="tm-btn" data-act="skip-menu" data-id="${id}">⏭ Skip</button></div>
     <div class="tm-foot"><small>Tip: swipe a task left to skip or flag it</small><button class="text-btn" data-act="edit" data-id="${id}">Edit task</button></div>`, 'menu');
@@ -749,7 +762,8 @@ function celebrate(b0, b1) {
 
 // ---------- click handlers ----------
 const ACTS = {
-  home: () => { S.view = { name: 'home' }; S.edit = false; render(); scrollTo(0, 0); },
+  home: () => { S.view = { name: 'home' }; S.filter = null; S.edit = false; render(); scrollTo(0, 0); },
+  filter: d => { S.filter = S.filter === d.s ? null : d.s; S.view = { name: 'home' }; S.edit = false; closeSheet(); render(); scrollTo(0, 0); }, // tap again to show everything
   // Opens the EveryDollar app, never the website. shortcut: the app's link name isn't published; if it doesn't open, the App Store page (with its Open button) shows instead.
   everydollar: () => {
     const t = setTimeout(() => { if (document.visibilityState === 'visible') location.href = 'itms-apps://apps.apple.com/app/id942571931'; }, 1500);
@@ -1057,7 +1071,7 @@ function dim() {
   if (busy() && document.activeElement?.matches('input,textarea')) return wake(); // never dim mid-typing
   closeSheet(); $('#modal').hidden = true; S.toast = null; renderToast();
   S.dimmed = true; document.body.classList.add('dimmed'); $('#dim').hidden = false; themeColor();
-  S.view = { name: 'home' }; S.edit = false; render(); scrollTo(0, 0);
+  S.view = { name: 'home' }; S.filter = null; S.edit = false; render(); scrollTo(0, 0);
   if (S.updateReady) applyUpdate();
 }
 function undim() { S.dimmed = false; document.body.classList.remove('dimmed'); $('#dim').hidden = true; themeColor(); wake(); }
