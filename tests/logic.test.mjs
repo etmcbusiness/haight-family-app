@@ -80,7 +80,7 @@ test('migration 2 turns old "resets every Monday" items into weekly tasks', asyn
   const data = { settings: { schemaVersion: 1 }, items: [{ freq: { t: 'weeklist' } }, { freq: { t: 'daily' } }] };
   migrate(data);
   assert.deepEqual(data.items.slice(0, 2).map(i => i.freq), [{ t: 'every', n: 1, unit: 'week' }, { t: 'daily' }]);
-  assert.equal(data.settings.schemaVersion, 6);
+  assert.equal(data.settings.schemaVersion, 7);
 });
 
 test('learning baskets learn from real washes', () => {
@@ -168,26 +168,33 @@ test('migration 4 + laundry minutes: load 5, fold & put away 10', async () => {
   assert.equal(L.minsLeft(b, {}), 5); assert.equal(L.minsLeft(b, { stage: 'fold' }), 10);
 });
 
-test('two cars; the Prius registration waits for a date instead of being due', () => {
+test("two cars: Kiyara's Jeep with services, Peter's Car with none; an unset registration waits for a date", async () => {
   const w = world('2026-12-09', () => []);
-  assert.deepEqual(w.cars.map(c => c.nick), ['Jeep', 'Prius']);
-  const prius = w.cars[1], svc = n => w.items.find(i => i.carId === prius.id && i.name === n);
-  assert.equal(w.items.filter(i => i.carId === prius.id).length, 6);
+  assert.deepEqual(w.cars.map(c => c.nick), ["Kiyara's Jeep", "Peter's Car"]);
+  assert.equal(w.items.filter(i => i.carId === w.cars[0].id).length, 6);
+  assert.equal(w.items.filter(i => i.carId === w.cars[1].id).length, 0);
+  const { carServices } = await import('../js/seed.js'), items = [], car = { id: 'c', odo: [] };
+  carServices(car, (section, owner, name, freq, pri, mins, done, extra = {}) => { const it = { id: name, section, owner, name, freq, pri, mins, created: '2026-12-09', ...extra }; items.push(it); return it; }, null);
+  const ctx = { today: '2026-12-09', byItem: {}, items: Object.fromEntries(items.map(i => [i.id, i])), cars: { c: car } };
   for (const n of ['Registration renewal', 'Inspection']) {
-    const s = w.st[svc(n).id];
-    assert.equal(s.due, false); assert.match(s.label, /Set the/); assert.equal(L.homeState(svc(n), s), 'later');
+    const s = L.status(ctx.items[n], ctx);
+    assert.equal(s.due, false); assert.match(s.label, /Set the/); assert.equal(L.homeState(ctx.items[n], s), 'later');
   }
-  svc('Registration renewal').due = '2027-03-01'; // set the sticker date
-  const s = L.status(svc('Inspection'), w.ctx);
-  assert.equal(s.dueDay, '2027-02-01');
+  ctx.items['Registration renewal'].due = '2027-03-01'; // the sticker date, once entered
+  assert.equal(L.status(ctx.items.Inspection, ctx).dueDay, '2027-02-01');
 });
 
-test('migration 5 adds the Prius once', async () => {
+test("migrations 5-7: old iPads end with Kiyara's Jeep and a task-free Peter's Car", async () => {
   const { migrate } = await import('../js/db.js');
-  const data = { settings: { schemaVersion: 4 }, cars: [{ id: 'j', name: '2013 Jeep Wrangler', style: 'jeep', odo: [] }], items: [{ id: 'r', carId: 'j', name: 'Registration renewal', due: '2027-07-01', order: 3 }] };
-  migrate(data);
-  assert.deepEqual(data.cars.map(c => c.nick), ['Jeep', 'Prius']);
-  assert.equal(data.items.filter(i => i.carId === data.cars[1].id).length, 6);
-  data.settings.schemaVersion = 4; migrate(data); // running again does not add a second Prius
-  assert.equal(data.cars.length, 2);
+  const old = { settings: { schemaVersion: 4 }, cars: [{ id: 'j', name: '2013 Jeep Wrangler', style: 'jeep', odo: [] }], items: [{ id: 'r', carId: 'j', name: 'Registration renewal', due: '2027-07-01', order: 3 }] };
+  migrate(old);
+  assert.deepEqual(old.cars.map(c => c.name), ["Kiyara's Jeep", "Peter's Car"]);
+  assert.deepEqual(old.items.map(i => i.id), ['r']);
+  // an iPad that already had the Prius with its 6 services
+  const v6 = { settings: { schemaVersion: 6 }, cars: [{ id: 'j', name: 'Jeep', style: 'jeep' }, { id: 'p', name: 'Toyota Prius', style: 'prius' }],
+    items: [{ id: 'r', carId: 'j' }, ...[1, 2, 3, 4, 5, 6].map(n => ({ id: 'p' + n, carId: 'p' }))] };
+  const keep = v6.items; migrate(v6);
+  assert.equal(v6.items, keep); // same array, edited in place
+  assert.deepEqual(v6.items.map(i => i.id), ['r']);
+  assert.deepEqual(v6.cars.map(c => c.nick), ["Kiyara's Jeep", "Peter's Car"]);
 });

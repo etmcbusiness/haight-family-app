@@ -44,7 +44,7 @@ async function load() {
   for (const s of STORES) S[s] = await DB.all(s);
   const was = settings.schemaVersion || 1;
   S.settings = DB.migrate({ ...S, settings: { ...DEFAULT_SETTINGS, ...settings } }).settings; // migrations change S.items in place
-  if (was < DB.SCHEMA) { for (const s of ['items', 'cars']) for (const x of S[s]) await DB.put(s, x); await DB.put('kv', S.settings); } // keep what the migrations changed
+  if (was < DB.SCHEMA) { for (const s of ['items', 'cars']) { await DB.clear(s); for (const x of S[s]) await DB.put(s, x); } await DB.put('kv', S.settings); } // keep what the migrations changed (incl. removed tasks)
   if (S.settings.people.kiara.name === 'Kiara') { S.settings.people.kiara.name = 'Kiyara'; await DB.put('kv', S.settings); } // old misspelling
   S.history = kv.find(k => k.id === 'history') || { id: 'history', days: {} };
   S.completions.sort((a, b) => a.ts - b.ts);
@@ -256,14 +256,13 @@ BODIES.laundry = id => {
 
 BODIES.car = () => `<div class="cars">${S.cars.map(car => {
   const items = S.items.filter(i => i.carId === car.id), odo = L.latestMiles(car), lastDay = car.odo[car.odo.length - 1]?.day;
-  const stale = !lastDay || L.diffDays(lastDay, C.today) > 30;
+  const stale = items.length && (!lastDay || L.diffDays(lastDay, C.today) > 30); // a car with no tasks never asks for the odometer
   return `<section class="car-card glass">
     <div class="car-top"><div class="car-art">${Art.car(car.style, car.body, car.trim)}</div>
-      <div><h2>${esc(car.name)}</h2><p class="odo">${odo != null ? `<b>${odo.toLocaleString()}</b> miles · logged ${relDay(lastDay)}` : 'No odometer reading yet'}</p>
+      <div><h2>${esc(car.name)}</h2>${items.length ? `<p class="odo">${odo != null ? `<b>${odo.toLocaleString()}</b> miles · logged ${relDay(lastDay)}` : 'No odometer reading yet'}</p>` : '<p class="odo">No tasks for this car</p>'}
       ${stale ? `<p class="ask">${odo == null ? 'Log the odometer so oil and tire reminders can start.' : "It's been a while — what does the odometer say?"}</p>` : ''}
-      <div class="car-btns"><button class="etm-btn" data-act="odo" data-id="${car.id}">Update odometer</button>${S.edit ? `<button class="text-btn" data-act="edit-car" data-id="${car.id}">Edit car</button>` : ''}</div></div></div>
-    <h3 class="group">Service timeline</h3>
-    <div class="rows">${items.map(i => row(i)).join('')}</div>
+      <div class="car-btns">${items.length ? `<button class="etm-btn" data-act="odo" data-id="${car.id}">Update odometer</button>` : ''}${S.edit ? `<button class="text-btn" data-act="edit-car" data-id="${car.id}">Edit car</button>` : ''}</div></div></div>
+    ${items.length ? `<h3 class="group">Service timeline</h3><div class="rows">${items.map(i => row(i)).join('')}</div>` : ''}
     ${S.edit ? addBtn('Add service', 'add-item', `data-s="car" data-car="${car.id}"`) : ''}
   </section>`;
 }).join('')}</div>` + (S.edit || !S.cars.length ? addBtn('Add a car', 'edit-car') : '');

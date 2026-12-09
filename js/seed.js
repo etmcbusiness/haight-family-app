@@ -53,17 +53,16 @@ export function seedData(today) {
   for (const n of ['Keep the cleaning business supplies stocked', 'Keep the garage clean and organized', 'Look for items to remove and minimize'])
     add('garage', 'peter', n, every(1, 'week'), 3, [10]);
 
-  const car = { id: crypto.randomUUID(), added: 0, name: '2013 Jeep Wrangler Unlimited Sport', nick: 'Jeep', style: 'jeep', body: '#7A1F2B', trim: '#1E1E22', odo: [] };
+  const car = { id: crypto.randomUUID(), added: 0, name: "Kiyara's Jeep", nick: "Kiyara's Jeep", style: 'jeep', body: '#7A1F2B', trim: '#1E1E22', odo: [] };
   carServices(car, add, '2027-07-01');
-  const prius = PRIUS();
-  carServices(prius, add, null);
+  const peters = PETERS_CAR(); // placeholder until the real car is known: no services yet
 
   add('groceries', 'kiara', 'Grocery trip', { t: 'trip' }, 1, [60], ['Everything on the list bought', 'Groceries put away']);
 
-  return { items, cars: [car, prius] };
+  return { items, cars: [car, peters] };
 }
 
-export const PRIUS = () => ({ id: crypto.randomUUID(), added: Date.now(), name: 'Toyota Prius', nick: 'Prius', style: 'prius', body: '#1E1E22', trim: '#3A3A42', odo: [] });
+export const PETERS_CAR = () => ({ id: crypto.randomUUID(), added: Date.now(), name: "Peter's Car", nick: "Peter's Car", style: 'prius', body: '#1E1E22', trim: '#3A3A42', odo: [] });
 
 // The six services every car gets; used for the preloaded Jeep and for any car added later.
 export function carServices(car, add, regDue) {

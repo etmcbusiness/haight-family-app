@@ -1,7 +1,7 @@
 // IndexedDB: one object store per kind of record, all keyed by `id`.
-import { PRIUS, carServices } from './seed.js';
+import { PETERS_CAR } from './seed.js';
 export const STORES = ['items', 'completions', 'plants', 'photos', 'cars', 'groceries', 'events', 'schedules', 'reminders', 'kv'];
-export const SCHEMA = 6;
+export const SCHEMA = 7;
 // Data migrations by target schemaVersion, run on load and on backup import: { 2: data => { ... } }
 const MIGRATIONS = {
   // 2: the garage's "resets every Monday" checklist becomes ordinary weekly tasks (due a week after last done)
@@ -10,19 +10,25 @@ const MIGRATIONS = {
   3: data => { for (const it of data.items || []) if (it.mins?.length > 1) it.mins = [it.mins[0]]; },
   // 4: laundry baskets: loading 5 min, folding & putting away 10 min
   4: data => { for (const it of data.items || []) if (it.basket) { it.mins = [5]; it.foldMins = 10; } },
-  // 5: short car names for the home screen, and the black Prius next to the red Jeep
+  // 5: short car names for the home screen, and a second car (Peter's, no services yet)
   5: data => {
     const cars = data.cars ||= [], items = data.items ||= [];
-    for (const c of cars) c.nick ||= c.style === 'jeep' ? 'Jeep' : c.name;
+    for (const c of cars) c.nick ||= c.name;
     for (const it of items) if (it.carId && it.name === 'Registration renewal') it.dated = true;
-    if (cars.some(c => /prius/i.test(c.name))) return;
-    const prius = PRIUS(), today = new Date().toISOString().slice(0, 10);
-    let order = Math.max(0, ...items.map(i => i.order || 0)) + 1;
-    carServices(prius, (section, owner, name, freq, pri, mins, done = [], extra = {}) => { const it = { id: crypto.randomUUID(), section, owner, name, freq, pri, mins, done, order: order++, created: today, ...extra }; items.push(it); return it; }, null);
-    cars.push(prius);
+    if (cars.length < 2) cars.push(PETERS_CAR());
   },
   // 6: the Prius gets its own drawing
   6: data => { for (const c of data.cars || []) if (/prius/i.test(c.name) && c.style === 'hatchback') c.style = 'prius'; },
+  // 7: the Prius is Peter's placeholder car with no tasks; the Jeep is Kiyara's
+  7: data => {
+    const items = data.items ||= [];
+    for (const c of data.cars || []) {
+      if (c.style === 'prius' || /prius/i.test(c.name)) {
+        c.name = c.nick = "Peter's Car";
+        for (let i = items.length - 1; i >= 0; i--) if (items[i].carId === c.id) items.splice(i, 1); // in place: the app holds this array
+      } else if (c.style === 'jeep') c.name = c.nick = "Kiyara's Jeep";
+    }
+  },
 };
 
 let db;
