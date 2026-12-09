@@ -27,7 +27,7 @@ export function seedData(today) {
     return it;
   };
 
-  add('kitchen', 'peter', 'Clear the sink & load dishwasher', daily, 1, [15, 30], ['Sink empty', 'Dishes loaded or washed']);
+  add('kitchen', 'peter', 'Clear the sink & load dishwasher', daily, 1, [15], ['Sink empty', 'Dishes loaded or washed']);
   add('kitchen', 'peter', 'Unload dishwasher', daily, 1, [5], ['Dishwasher empty', 'Everything put away'], { hint: '"Still good" if it isn\'t full yet' });
   add('kitchen', 'peter', 'Wipe counters & stove', daily, 3, [10], ['Counters and stovetop wiped clear']);
 

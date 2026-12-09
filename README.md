@@ -66,6 +66,7 @@ node --test tests/logic.test.mjs
 ## Defaults I chose
 
 - **First day / new tasks:** a task that has never been done is **To do** right away. Once done, it is crossed out until its next turn (a day, a week, a month… after it was done).
+- **Time estimates** are one number per task (5, 10, 15…), never a range. Task names and times always show in full; long ones wrap.
 - **"Who did it?"** — one tap completes and credits the likely person (the dashboard you're on, or the owner on the main screen); the bottom bar lets you switch to the other person for 10 seconds. This keeps it truly one tap.
 - **Long-press** opens the action menu after about half a second.
 - **Learning baskets:** weighted average of the last 5 gaps between washes (most recent counts most). Each "Still good" or skip since the last wash stretches it 15% (up to 5 times). Kept between 1 and 60 days. Until it has learned (2 washes), a basket guesses once a week; a new basket starts as To do. A wash counts when **Folded & put away** is tapped; **Start wash** only marks the stage.

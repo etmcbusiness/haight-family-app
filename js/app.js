@@ -34,7 +34,7 @@ const relDay = k => {
   const n = L.diffDays(C.today, k);
   return n === 0 ? 'today' : n === 1 ? 'tomorrow' : n === -1 ? 'yesterday' : n < 0 ? `${-n} days ago` : n < 7 ? fmtDay(k, { weekday: 'long' }) : fmtDay(k, n > 300 ? { month: 'short', day: 'numeric', year: 'numeric' } : undefined);
 };
-const minsText = m => (m[1] && m[1] !== m[0] ? `${m[0]}–${m[1]} min` : m[0] >= 60 && m[0] % 60 === 0 ? `${m[0] / 60} hr` : `${m[0]} min`);
+const minsText = m => (m[0] >= 60 && m[0] % 60 === 0 ? `${m[0] / 60} hr` : `${m[0]} min`); // one estimate per task;   keeps "15 min" on one line
 
 // ---------- storage ----------
 async function load() {
@@ -411,7 +411,7 @@ function itemForm(it, isNew) {
     <div class="field">Whose job${seg('owner', [['peter', name('peter')], ['kiara', name('kiara')]], it.owner)}</div>
     <div class="field">Priority<div class="pri-pick">${[1, 2, 3, 4].map(n => `<label><input type="radio" name="pri" value="${n}" ${n === it.pri ? 'checked' : ''}><span><b>${n}</b><small>${QUAD[n]}</small></span></label>`).join('')}</div></div>
     ${freq}
-    <div class="two-col">${field('Minutes', `<input type="number" name="m0" min="0" value="${it.mins[0]}" inputmode="numeric" placeholder="e.g. 15">`)}${field('Up to (optional)', `<input type="number" name="m1" min="0" value="${it.mins[1] ?? ''}" inputmode="numeric" placeholder="e.g. 30">`)}</div>
+    ${field('Minutes', `<input type="number" name="m0" min="5" step="5" value="${it.mins[0]}" inputmode="numeric" placeholder="e.g. 15">`, 'One estimate, like 5, 10 or 15')}
     ${field('What done looks like', `<textarea name="done" rows="3" placeholder="One line each, e.g. Counters wiped">${esc(it.done.join('\n'))}</textarea>`)}
     ${formEnd(isNew ? '' : 'delete-item', it.id)}</form>`;
 }
@@ -738,8 +738,7 @@ const FORMS = {
     it.name = fd.get('name').trim();
     if (!it.name) return;
     it.owner = fd.get('owner'); it.pri = +fd.get('pri') || 3;
-    const m0 = num(fd.get('m0'), 10), m1 = num(fd.get('m1'));
-    it.mins = m1 > m0 ? [m0, m1] : [m0];
+    it.mins = [num(fd.get('m0'), 10)];
     it.done = fd.get('done').split('\n').map(s => s.trim()).filter(Boolean);
     if (fd.has('ft')) {
       const ft = fd.get('ft'), n = Math.max(1, Math.round(num(fd.get('n'), 1))), f = it.freq;

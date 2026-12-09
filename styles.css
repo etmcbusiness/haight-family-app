@@ -133,7 +133,7 @@ body.dimmed { --cap: #12070F; }
 .col .row + .row { border-top: 1px solid rgba(231, 132, 159, .2); border-radius: 0; }
 .col .row::after, .col .row-more, .col .pri, .col .tag { display: none; }
 .col .row-main { gap: 10px; padding: 8px 6px; align-items: flex-start; }
-.col .row-text b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 16px; }
+.col .row-text b { font-size: 16px; }
 .col .check { width: 28px; height: 28px; border-width: 2.5px; position: relative; margin-top: 1px; }
 .col .who-dot { width: 22px; height: 22px; font-size: 11px; margin-top: 2px; }
 .col .pulse-1 .check, .col .pulse-2 .check { border-color: var(--red); }
@@ -192,8 +192,8 @@ body.dimmed { --cap: #12070F; }
 .pri { width: 28px; height: 28px; flex: none; border-radius: 9px; display: grid; place-items: center; font-weight: 900; font-size: 15px; color: #fff; }
 .pri.p1 { background: #D9375B; } .pri.p2 { background: #F06C8F; } .pri.p3 { background: #F7A0BA; color: #7A2942; } .pri.p4 { background: #FCE0E9; color: #8C5367; }
 .row-text { flex: 1; min-width: 0; display: grid; }
-.row-text b { font-weight: 800; font-size: 17px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row-text small { font-size: 13.5px; font-weight: 700; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-text b { font-weight: 800; font-size: 17px; line-height: 1.2; overflow-wrap: anywhere; }
+.row-text small { font-size: 13.5px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
 .tag { flex: none; font-size: 12px; font-weight: 800; padding: 4px 8px; border-radius: 10px; background: var(--p3); color: var(--deep); white-space: nowrap; }
 .who-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--pc); color: #fff; font-weight: 900; font-size: 14px; display: grid; place-items: center; }
 .row-more { flex: none; min-width: var(--tap); font-size: 18px; letter-spacing: 1px; color: var(--ink-soft); border-left: 1px solid rgba(231, 132, 159, .25); border-radius: 0 18px 18px 0; }
@@ -459,3 +459,4 @@ body.dimmed #view *, body.dimmed #view *::after { animation-play-state: paused !
 /* pull down to update */
 #pull { position: fixed; top: calc(max(var(--safe-t), 24px) + 8px); left: 50%; z-index: 90; transform: translate(-50%, -64px); opacity: 0; pointer-events: none;
   padding: 10px 20px; border-radius: 22px; background: rgba(255, 255, 255, .94); box-shadow: 0 10px 30px rgba(120, 40, 70, .2); font-weight: 900; font-size: 16px; color: var(--deep); white-space: nowrap; }
+

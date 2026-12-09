@@ -56,7 +56,7 @@ test('bar weights, Still good counts, Needs it does not, skipped drops out', () 
   const kb = L.bar(k.items, k.st);
   assert.ok(kb.kiara.pct > 0); assert.equal(kb.peter.pct, 0);
   // minutes: range uses midpoint
-  assert.equal(L.bar(w.items, w.st).peter.mins, 43); // 22.5 + 5 + 10 + 5
+  assert.equal(L.bar(w.items, w.st).peter.mins, 35); // 15 + 5 + 10 + 5
 });
 
 test('Bedding basket fills exactly 1/14 per day; garage tasks are plain weekly tasks', () => {
@@ -80,7 +80,7 @@ test('migration 2 turns old "resets every Monday" items into weekly tasks', asyn
   const data = { settings: { schemaVersion: 1 }, items: [{ freq: { t: 'weeklist' } }, { freq: { t: 'daily' } }] };
   migrate(data);
   assert.deepEqual(data.items.map(i => i.freq), [{ t: 'every', n: 1, unit: 'week' }, { t: 'daily' }]);
-  assert.equal(data.settings.schemaVersion, 2);
+  assert.equal(data.settings.schemaVersion, 3);
 });
 
 test('learning baskets learn from real washes', () => {
@@ -149,4 +149,11 @@ test('home states: never done = to do; done = crossed out until a week later', (
   assert.equal(L.homeState(it, st(done, '2026-12-10')), 'done'); // done early: crossed out
   assert.equal(L.homeState(it, st(done, '2026-12-14')), 'done'); // stays crossed out
   assert.equal(L.homeState(it, st(done, '2026-12-17')), 'ready'); // due again a week after it was done
+});
+
+test('migration 3: one time estimate per task', async () => {
+  const { migrate } = await import('../js/db.js');
+  const data = { settings: { schemaVersion: 2 }, items: [{ mins: [15, 30] }, { mins: [5] }] };
+  migrate(data);
+  assert.deepEqual(data.items.map(i => i.mins), [[15], [5]]);
 });
