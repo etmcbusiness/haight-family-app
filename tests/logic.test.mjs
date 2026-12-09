@@ -80,7 +80,7 @@ test('migration 2 turns old "resets every Monday" items into weekly tasks', asyn
   const data = { settings: { schemaVersion: 1 }, items: [{ freq: { t: 'weeklist' } }, { freq: { t: 'daily' } }] };
   migrate(data);
   assert.deepEqual(data.items.map(i => i.freq), [{ t: 'every', n: 1, unit: 'week' }, { t: 'daily' }]);
-  assert.equal(data.settings.schemaVersion, 3);
+  assert.equal(data.settings.schemaVersion, 4);
 });
 
 test('learning baskets learn from real washes', () => {
@@ -156,4 +156,14 @@ test('migration 3: one time estimate per task', async () => {
   const data = { settings: { schemaVersion: 2 }, items: [{ mins: [15, 30] }, { mins: [5] }] };
   migrate(data);
   assert.deepEqual(data.items.map(i => i.mins), [[15], [5]]);
+});
+
+test('migration 4 + laundry minutes: load 5, fold & put away 10', async () => {
+  const { migrate } = await import('../js/db.js');
+  const data = { settings: { schemaVersion: 3 }, items: [{ basket: true, mins: [25], foldMins: 20 }, { mins: [15] }] };
+  migrate(data);
+  assert.deepEqual(data.items[0], { basket: true, mins: [5], foldMins: 10 });
+  assert.deepEqual(data.items[1].mins, [15]);
+  const b = data.items[0];
+  assert.equal(L.minsLeft(b, {}), 5); assert.equal(L.minsLeft(b, { stage: 'fold' }), 10);
 });

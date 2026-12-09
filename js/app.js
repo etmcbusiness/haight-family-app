@@ -163,7 +163,7 @@ function subLine(it, s) {
   else if (it.freq.t === 'daily') parts.push('Daily');
   else if (s.dueDay) parts.push(s.daysLeft < 0 ? `<em class="red">Overdue ${-s.daysLeft} day${s.daysLeft < -1 ? 's' : ''}</em>` : s.daysLeft === 0 ? 'Due today' : `Next ${relDay(s.dueDay)}`);
   if (s.learned) parts.push(`Learned: every ~${Math.round(s.learned)} days`);
-  parts.push(minsText(it.mins));
+  parts.push(minsText([L.minsLeft(it, s)])); // laundry: loading time, or fold time once washed
   return parts.join(' · ');
 }
 const fmtShortDay = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }), fmtWkday = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short' });
@@ -175,8 +175,9 @@ function homeLine(it, s, state) { // two words only: "To do" or "Done"; tasks no
   const room = SHORT[it.section] || SECTION_NAME[it.section], when = s.dueDay ? shortDay(s.dueDay) : '';
   if (state === 'done') return `<span class="st done">Done</span> · ${room}${when ? ` · again ${when}` : ''}`;
   if (state === 'later') return `${s.label ? s.label.replace('Log the odometer to start', 'Log odometer') : s.learning ? 'Learning' : when ? 'Due ' + when : 'Later'} · ${room}`;
-  const late = s.flagged ? 'needs it' : s.daysLeft < 0 ? `${-s.daysLeft}d late` : s.stage === 'fold' ? 'fold next' : '';
-  return `<span class="st ready ${s.flagged || s.daysLeft < 0 ? 'red' : ''}">To do</span>${late ? ` · ${late}` : ''} · ${room} · ${minsText(it.mins)}`;
+  const late = s.flagged ? 'needs it' : s.daysLeft < 0 ? `${-s.daysLeft}d late` : '';
+  const step = it.basket ? (s.stage === 'fold' ? 'Fold &amp; put away · ' : 'Load · ') : '';
+  return `<span class="st ready ${s.flagged || s.daysLeft < 0 ? 'red' : ''}">To do</span>${late ? ` · ${late}` : ''} · ${room} · ${step}${minsText([L.minsLeft(it, s)])}`;
 }
 function row(it, { compact, home } = {}) {
   const s = C.st[it.id], by = s.complete && s.lastReset?.by && s.lastReset.by !== it.owner ? `<span class="tag">done by ${esc(name(s.lastReset.by))}</span>` : '';
@@ -245,7 +246,7 @@ BODIES.laundry = id => {
       <button class="basket-art" data-act="${S.edit ? 'edit' : 'tap'}" data-id="${it.id}" aria-label="${esc(it.name)}">${Art.basket(s.stage ? 0.15 : s.meter, 'var(--p2)', it.id.slice(0, 8))}</button>
       <b>${esc(it.name)}</b><small>${s.learning ? `Learning… (${s.doneCount} of 2)` : s.learned ? `Every ~${Math.round(s.learned)} days` : `Every ${it.freq.n} days`}${s.complete ? ' · done ✓' : ''}</small>
       ${ask ? `<p class="ask">${esc(it.name)} might need doing — true?</p><div class="ask-btns"><button class="mini ok" data-act="do" data-a="wash" data-id="${it.id}">Start wash</button><button class="mini" data-act="do" data-a="stillGood" data-id="${it.id}">Still good</button><button class="mini" data-act="skip-menu" data-id="${it.id}">Skip</button></div>`
-        : `<button class="stage-btn ${s.stage ? 'fold' : ''}" data-act="tap" data-id="${it.id}">${s.stage ? `Folded & put away · ${it.foldMins} min` : 'Start wash · 5 min'}</button>`}
+        : `<button class="stage-btn ${s.stage ? 'fold' : ''}" data-act="tap" data-id="${it.id}">${s.stage ? `Folded &amp; put away · ${minsText([it.foldMins ?? 10])}` : `Start wash · ${minsText(it.mins)}`}</button>`}
       <button class="row-more" data-act="menu" data-id="${it.id}" aria-label="More">•••</button>
     </div>`;
   }).join('')}</div>
@@ -411,7 +412,8 @@ function itemForm(it, isNew) {
     <div class="field">Whose job${seg('owner', [['peter', name('peter')], ['kiara', name('kiara')]], it.owner)}</div>
     <div class="field">Priority<div class="pri-pick">${[1, 2, 3, 4].map(n => `<label><input type="radio" name="pri" value="${n}" ${n === it.pri ? 'checked' : ''}><span><b>${n}</b><small>${QUAD[n]}</small></span></label>`).join('')}</div></div>
     ${freq}
-    ${field('Minutes', `<input type="number" name="m0" min="5" step="5" value="${it.mins[0]}" inputmode="numeric" placeholder="e.g. 15">`, 'One estimate, like 5, 10 or 15')}
+    ${it.basket ? `<div class="two-col">${field('Loading (minutes)', `<input type="number" name="m0" min="5" step="5" value="${it.mins[0]}" inputmode="numeric" placeholder="e.g. 5">`)}${field('Fold &amp; put away (minutes)', `<input type="number" name="fold" min="5" step="5" value="${it.foldMins ?? 10}" inputmode="numeric" placeholder="e.g. 10">`)}</div>`
+      : field('Minutes', `<input type="number" name="m0" min="5" step="5" value="${it.mins[0]}" inputmode="numeric" placeholder="e.g. 15">`, 'One estimate, like 5, 10 or 15')}
     ${field('What done looks like', `<textarea name="done" rows="3" placeholder="One line each, e.g. Counters wiped">${esc(it.done.join('\n'))}</textarea>`)}
     ${formEnd(isNew ? '' : 'delete-item', it.id)}</form>`;
 }
@@ -739,6 +741,7 @@ const FORMS = {
     if (!it.name) return;
     it.owner = fd.get('owner'); it.pri = +fd.get('pri') || 3;
     it.mins = [num(fd.get('m0'), 10)];
+    if (fd.has('fold')) it.foldMins = num(fd.get('fold'), 10);
     it.done = fd.get('done').split('\n').map(s => s.trim()).filter(Boolean);
     if (fd.has('ft')) {
       const ft = fd.get('ft'), n = Math.max(1, Math.round(num(fd.get('n'), 1))), f = it.freq;

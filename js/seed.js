@@ -32,8 +32,8 @@ export function seedData(today) {
   add('kitchen', 'peter', 'Wipe counters & stove', daily, 3, [10], ['Counters and stovetop wiped clear']);
 
   for (const b of ['Colors', 'Whites', 'Delicates', 'Towels'])
-    add('laundry', 'kiara', b, { t: 'learn' }, 3, [25], ['Washed and dried', 'Folded and put away'], { basket: true, foldMins: 20 });
-  const bedding = add('laundry', 'kiara', 'Bedding', every(14), 3, [25], ['Washed and dried', 'Folded or back on the bed'], { basket: true, foldMins: 20 });
+    add('laundry', 'kiara', b, { t: 'learn' }, 3, [5], ['Washed and dried', 'Folded and put away'], { basket: true, foldMins: 10 });
+  const bedding = add('laundry', 'kiara', 'Bedding', every(14), 3, [5], ['Washed and dried', 'Folded or back on the bed'], { basket: true, foldMins: 10 });
 
   add('living', 'kiara', 'Pick up / straighten', daily, 4, [5], ['Nothing on the floor', 'Pillows and blankets straight']);
   add('living', 'kiara', 'Vacuum', every(1, 'week'), 4, [15], ['Floor and rug vacuumed']);
