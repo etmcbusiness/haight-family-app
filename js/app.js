@@ -974,6 +974,32 @@ function wire() {
     const dx = e.clientX - sx; sx = null;
     if (Math.abs(dx) > 50) { pressed = true; picker(g.dataset.swipe, L.addMonths(g.dataset.m + '-01', dx < 0 ? 1 : -1).slice(0, 7)); setTimeout(() => { pressed = false; }, 400); }
   });
+  // Pull down from the top of any screen to fetch the latest version (clears the offline copy and reloads).
+  // Touch events, not pointer events: iPadOS cancels pointer events once it starts its own scroll/bounce.
+  const pullEl = Object.assign(document.createElement('div'), { id: 'pull', role: 'status' });
+  document.body.append(pullEl);
+  let pull = null;
+  const PULL_AT = 70, pullShow = d => { pullEl.style.transform = `translate(-50%, ${Math.round(d - 64)}px)`; pullEl.style.opacity = Math.min(1, d / 40); };
+  document.addEventListener('touchstart', e => {
+    pull = null;
+    if (S.dimmed || e.touches.length > 1 || scrollY > 0 || !$('#sheet').hidden || !$('#modal').hidden) return;
+    const box = e.target.closest('.col-list, .photos, .cal-grid');
+    if (box && box.scrollTop > 0) return;
+    pull = { y: e.touches[0].clientY, d: 0 };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!pull) return;
+    pull.d = Math.min(120, Math.max(0, e.touches[0].clientY - pull.y) * 0.5);
+    pullEl.textContent = pull.d >= PULL_AT ? '↻ Let go to update' : '↓ Pull to update';
+    pullShow(pull.d);
+  }, { passive: true });
+  const pullEnd = () => {
+    if (!pull) return;
+    const go = pull.d >= PULL_AT; pull = null;
+    if (go) { pullEl.textContent = 'Updating…'; pullShow(PULL_AT); applyUpdate(); } else pullShow(0);
+  };
+  document.addEventListener('touchend', pullEnd);
+  document.addEventListener('touchcancel', pullEnd);
   $('#dim').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); undim(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); tick(); } });
 }

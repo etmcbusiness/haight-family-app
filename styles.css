@@ -455,3 +455,7 @@ body.dimmed #view *, body.dimmed #view *::after { animation-play-state: paused !
 @media (display-mode: standalone) and (orientation: landscape) and (min-width: 1000px) {
   .home { height: calc(100dvh - 28px - max(var(--safe-t), 24px) - var(--safe-b)); }
 }
+
+/* pull down to update */
+#pull { position: fixed; top: calc(max(var(--safe-t), 24px) + 8px); left: 50%; z-index: 90; transform: translate(-50%, -64px); opacity: 0; pointer-events: none;
+  padding: 10px 20px; border-radius: 22px; background: rgba(255, 255, 255, .94); box-shadow: 0 10px 30px rgba(120, 40, 70, .2); font-weight: 900; font-size: 16px; color: var(--deep); white-space: nowrap; }
