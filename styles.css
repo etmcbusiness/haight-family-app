@@ -125,6 +125,8 @@ body.dimmed { --cap: #12070F; }
 .col { display: flex; flex-direction: column; min-height: 0; padding: 12px 10px 10px; }
 .col-head { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 8px; }
 .col-head h2 { font-size: 19px; font-weight: 900; }
+.col-head { flex-wrap: wrap; row-gap: 0; }
+.col-time { order: 3; flex-basis: 100%; font-size: 14px; font-weight: 800; color: var(--ink-soft); } /* total time of the column's To do tasks, under its name */
 .count { min-width: 30px; height: 30px; padding: 0 12px; white-space: nowrap; border-radius: 15px; display: grid; place-items: center; font-weight: 900; font-size: 15px; background: var(--deep); color: #fff; }
 .count.ok { background: rgba(34, 160, 107, .14); color: var(--ok); }
 .col-list { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }

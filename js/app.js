@@ -128,6 +128,7 @@ VIEWS.home = () => {
 // One column per cadence: only what needs doing now, most urgent first; everything else is counted as "in order".
 const urgency = it => { const s = C.st[it.id]; return [(s.daysLeft < 0 || s.flagged) ? 0 : 1, s.pri, s.daysLeft ?? 0]; };
 const byUrgency = (a, b) => { const A = urgency(a), B = urgency(b); return A[0] - B[0] || A[1] - B[1] || A[2] - B[2]; };
+const hm = m => { m = Math.round(m); return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}`; }; // 105 -> "1h 45m"
 function cadenceCol([key, label]) {
   const items = S.items.filter(i => !i.autopay && L.cadence(i, C.st[i.id]) === key);
   const state = Object.fromEntries(items.map(i => [i.id, L.homeState(i, C.st[i.id])]));
@@ -137,7 +138,7 @@ function cadenceCol([key, label]) {
   const rems = key === 'daily' ? S.reminders.filter(r => !r.done && r.date && r.date <= C.today) : [];
   const n = rems.length + items.filter(i => state[i.id] === 'ready').length;
   return `<section class="col glass">
-    <header class="col-head"><h2>${label}</h2><span class="count ${n ? '' : 'ok'}">${n ? `${n} to do` : items.every(i => state[i.id] === 'done') ? '✓ All done' : 'Nothing due'}</span></header>
+    <header class="col-head"><h2>${label}</h2>${n ? `<span class="col-time">${hm(C.bar.peter.by[key] + C.bar.kiara.by[key])} total</span>` : ''}<span class="count ${n ? '' : 'ok'}">${n ? `${n} to do` : items.every(i => state[i.id] === 'done') ? '✓ All done' : 'Nothing due'}</span></header>
     <div class="col-list">${rems.map(remRow).join('')}${list.map(i => row(i, { home: state[i.id] })).join('')}</div></section>`;
 }
 
