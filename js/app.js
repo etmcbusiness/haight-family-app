@@ -79,7 +79,7 @@ function derive() {
   };
   const st = {};
   for (const it of S.items) st[it.id] = L.status(it, ctx);
-  C = { today, ctx, st, bar: L.bar(S.items, st, S.settings.weights) };
+  C = { today, ctx, st, bar: L.bar(S.items, st, S.settings.weights), cbar: L.cadenceBar(S.items, st, S.settings.weights) };
   const h = S.history.days, v = { home: C.bar.home, peter: C.bar.peter.pct, kiara: C.bar.kiara.pct };
   if (JSON.stringify(h[today]) !== JSON.stringify(v)) { h[today] = v; DB.put('kv', S.history); }
 }
@@ -97,6 +97,7 @@ function render() {
   scrollTo(0, y);
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('[data-w]').forEach(el => { el.style.width = el.dataset.w; })));
   S.shown = { peter: C.bar.peter.pct, kiara: C.bar.kiara.pct };
+  S.shownC = Object.fromEntries(L.CADENCES.map(([k]) => [k, C.cbar[k].pct]));
   S.justDone = null;
   if (S.view.name === 'plant') loadPhotos();
   if (S.view.name === 'settings') listSafety();
@@ -109,17 +110,17 @@ document.addEventListener('scroll', e => e.target.classList?.contains('col-list'
 const busy = () => !$('#sheet').hidden || !$('#modal').hidden || document.activeElement?.matches('input,textarea,select');
 
 const pct = x => Math.round(x * 100) + '%';
+// The progress bar: one bar in Daily / Weekly / Monthly (and Beyond when due) sections, each its own colour.
+// The faded part of a section is what still needs doing; the solid part is done. Width = how much work it holds today.
 function barHTML(compact) {
-  const b = C.bar, half = p => `<span class="half ${p}">
-      <i class="fill" style="width:${pct(S.shown[p] ?? b[p].pct)};--pc:${color(p)}" data-w="${pct(b[p].pct)}"></i></span>`;
-  const streak = L.streak(S.history.days, 'home', C.today);
-  const split = by => L.CADENCES.filter(([k]) => by[k] || k === 'daily').map(([k, l]) => `<span class="nw">${l.replace(' +', '')} <b>${Math.round(by[k])} min</b></span>`).join(' · ');
-  const who = p => `<span style="--pc:${color(p)}"><i></i>${esc(name(p))} <b>${pct(b[p].pct)}</b>${compact ? '' : `<small class="hw-split">${b[p].left ? split(b[p].by) : 'All done ✓'}</small>`}</span>`;
+  const cb = C.cbar, streak = L.streak(S.history.days, 'home', C.today);
+  const segs = L.CADENCES.filter(([k]) => cb[k].tot > 0), total = segs.reduce((a, [k]) => a + cb[k].tot, 0) || 1;
+  const seg = ([k]) => `<span class="bseg seg-${k}" style="flex:${Math.max(cb[k].tot / total, 0.12).toFixed(3)}"><i class="bfill" style="width:${pct(S.shownC?.[k] ?? cb[k].pct)}" data-w="${pct(cb[k].pct)}"></i></span>`;
+  const label = ([k, l]) => `<span class="blab seg-${k}"><span class="blab-name"><i></i><b>${l.replace(' +', '')}</b></span><small>${cb[k].pct >= 1 ? '✓ all done' : `${cb[k].doneN} of ${cb[k].n} done · <b>${hm(cb[k].mins)}</b> left`}</small></span>`;
   return `<div class="hero glass ${compact ? 'compact' : ''}">
-    <div class="hero-labels"><b>Overall Home Organization</b><span class="hero-pct">${pct(b.home)}</span>${streak ? `<span class="streak">🔥 ${streak}-day streak</span>` : ''}</div>
-    <div class="track">${half('peter')}<span class="mid-mark"></span>${half('kiara')}</div>
-    <div class="hero-who">${who('peter')}${who('kiara')}</div>
-    ${['peter', 'kiara'].map(p => `<button class="hit ${p}" data-act="person" data-p="${p}" aria-label="Open ${esc(name(p))}'s dashboard"></button>`).join('')}</div>`;
+    <div class="hero-labels"><b>Overall Home Organization</b><span class="hero-pct">${pct(cb.all)}</span>${streak ? `<span class="streak">🔥 ${streak}-day streak</span>` : ''}</div>
+    <div class="track ctrack">${segs.map(seg).join('') || '<span class="bseg seg-daily" style="flex:1"><i class="bfill" style="width:100%"></i></span>'}</div>
+    ${compact ? '' : `<div class="hero-blabels" style="grid-template-columns:repeat(${segs.length || 1}, minmax(0, 1fr))">${segs.map(label).join('')}</div>`}</div>`;
 }
 
 // The next things on the calendar (events and dated reminders, next 2 weeks), shown under the clock.
@@ -190,7 +191,7 @@ function cadenceCol([key, label]) {
   const rems = key === 'daily' && !S.filter ? S.reminders.filter(r => !r.done && r.date && r.date <= C.today) : [];
   const mins = S.filter ? items.filter(i => state[i.id] === 'ready').reduce((a, i) => a + L.minsLeft(i, C.st[i.id]), 0) : C.bar.peter.by[key] + C.bar.kiara.by[key];
   const n = rems.length + items.filter(i => state[i.id] === 'ready').length;
-  return `<section class="col glass">
+  return `<section class="col glass col-${key}">
     <header class="col-head"><h2>${label}</h2>${n ? `<span class="col-time">${hm(mins)} total</span>` : ''}<span class="count ${n ? '' : 'ok'}">${n ? `${n} to do` : !items.length ? 'None' : items.every(i => state[i.id] === 'done') ? '✓ All done' : 'Nothing due'}</span></header>
     <div class="col-list">${rems.map(remRow).join('')}${list.map(i => row(i, { home: state[i.id] })).join('')}</div></section>`;
 }
@@ -1112,8 +1113,8 @@ function renderDim() {
     ${note || soon.length ? `<div class="dim-row">
       ${note ? `<div class="dim-note" style="--pc:${color(note.from)}"><p>${esc(note.text)}</p><small>— ${esc(name(note.from))}, ${ago(note.ts)}</small></div>` : ''}
       ${soon.length ? `<div class="dim-soon"><b>Coming up</b>${soon.map(x => `<span><i>${dayWord(x.day)}${x.time ? ' ' + fmt12(x.time) : ''}</i> ${esc(x.text)}</span>`).join('')}</div>` : ''}</div>` : ''}
-    <div class="dim-bar"><i style="width:${pct(b.peter.pct / 2)};background:${color('peter')}"></i><i style="width:${pct(b.kiara.pct / 2)};background:${color('kiara')};margin-left:auto"></i></div>
-    <div class="dim-pct">Overall Home Organization · ${pct(b.home)} <small>To do: ${todo.daily} daily · ${todo.weekly} weekly · ${todo.monthly} monthly</small></div>
+    <div class="dim-bar">${L.CADENCES.filter(([k]) => C.cbar[k].tot > 0).map(([k]) => `<span class="bseg seg-${k}" style="flex:${C.cbar[k].tot}"><i class="bfill" style="width:${pct(C.cbar[k].pct)}"></i></span>`).join('')}</div>
+    <div class="dim-pct">Overall Home Organization · ${pct(C.cbar.all)} <small>To do: ${todo.daily} daily · ${todo.weekly} weekly · ${todo.monthly} monthly</small></div>
     <div class="dim-alerts">${urgent.map(i => `<span><i style="background:var(--pri${C.st[i.id].pri});box-shadow:0 0 14px var(--pri${C.st[i.id].pri})"></i>${esc(i.name)}</span>`).join('')}</div>`;
 }
 let dimTimer;

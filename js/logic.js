@@ -171,3 +171,23 @@ export function homeState(item, s) {
   if (s.complete || (s.lastReset && !s.skippedUntil)) return 'done';
   return 'later';
 }
+
+// The progress bar by home column: for each of daily / weekly / monthly / beyond, how much of what counts today is done.
+// A task for both people counts once here. Shared sessions (bills, watering) count their minutes once.
+export function cadenceBar(items, st, weights = DEFAULT_WEIGHTS) {
+  const out = Object.fromEntries(CADENCES.map(([k]) => [k, { tot: 0, done: 0, n: 0, doneN: 0, mins: 0, groups: {} }]));
+  for (const it of items) {
+    const s = st[it.id];
+    if (!s?.counts) continue;
+    const c = out[cadence(it, s)], w = +weights[s.pri] || 0;
+    c.tot += w; c.n++;
+    if (s.complete) { c.done += w; c.doneN++; } else { const g = it.group || it.id; c.groups[g] = (c.groups[g] || 0) + minsLeft(it, s); }
+  }
+  let tot = 0, done = 0;
+  for (const c of Object.values(out)) {
+    c.mins = Math.round(Object.entries(c.groups).reduce((a, [g, m]) => a + Math.min(m, GROUP_CAPS[g] ?? m), 0));
+    c.pct = c.tot ? c.done / c.tot : 1; delete c.groups; tot += c.tot; done += c.done;
+  }
+  out.all = tot ? done / tot : 1;
+  return out;
+}

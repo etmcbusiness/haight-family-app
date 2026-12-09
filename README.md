@@ -105,8 +105,8 @@ node --test tests/logic.test.mjs
 - **Trash collection day** (optional, set in Edit): trash is also due the day before.
 - **Monthly** means the same date next month (Jan 31 → Feb 28).
 - **Streaks** count days the bar was at 100% when the day ended (or is at 100% now, for today).
-- **Overall Home Organization** is the name of the shared bar (it was "Home Health"): the % of today's weighted chores that are in order, Peter's half on the left and Kiyara's on the right. Tap a half to open that person's page.
-- **Minutes left** under the bar are split per person into Daily · Weekly · Monthly (and Beyond when something there is due).
+
+- **Overall Home Organization** is one bar in sections: **Daily** (coral), **Weekly** (violet), **Monthly** (teal) and **Beyond** (amber, only when something is due). The faded part of a section is what still needs doing, the solid part is done; a section's width is how much work it holds today. Under it: "3 of 7 done · 15 min left" per section. Each column has a stripe in its section's colour.
 - **Room buttons are filters:** tap Kitchen, Laundry, Living, Bedroom, Bath, Trash, Gym, Garage, Car or Plants in the bottom bar and the dashboard shows only that room's tasks (tap again, ✕ Show everything, or Home to see all). Car adds a Log odometer button, Plants an Add a plant button; More… opens the old detailed page. Notes, Groceries, Calendar and Reminders open their own pages.
 - **Laundry is one tap:** tapping a basket marks it done (load + fold, 15 min).
 - **Home screen:** clock, Overall Home Organization, then four columns — **Daily** (less than a week apart), **Weekly** (under 4 weeks), **Monthly**, **Beyond +** (longer, mileage, registration). Each column shows every task: **To do** (do it now, most urgent first), then faded ones not due yet (with their date; tap to do one early), then **Done** (ticked and crossed out until it comes due again). The badge says how many are ready; urgent tasks have a steady red circle (nothing blinks). The bottom bar is on every page: **Home** (this dashboard) on the far left, then the rooms (with a count badge); the page you are on is highlighted. Autopay bills never show.

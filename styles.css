@@ -691,3 +691,22 @@ details.card .notes { margin-top: 12px; }
 .g-edit { font-size: 20px; }
 .wide-del { width: 100%; margin-top: 10px; }
 .row:not(.is-done):not(.is-later) .check { border-width: 3px; }
+
+/* ---------- progress bar by section: daily · weekly · monthly · beyond ---------- */
+:root { --c-daily: #FF6F86; --c-weekly: #9B72F0; --c-monthly: #1FAE9E; --c-beyond: #F0A830; }
+.seg-daily { --sc: var(--c-daily); } .seg-weekly { --sc: var(--c-weekly); } .seg-monthly { --sc: var(--c-monthly); } .seg-beyond { --sc: var(--c-beyond); }
+.ctrack { display: flex; gap: 5px; background: none; box-shadow: none; overflow: visible; }
+.bseg { position: relative; display: block; height: 100%; border-radius: 11px; overflow: hidden; background: color-mix(in srgb, var(--sc) 20%, #fff); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--sc) 30%, transparent); }
+.bfill { display: block; height: 100%; border-radius: 11px; background: linear-gradient(180deg, color-mix(in srgb, var(--sc) 70%, #fff), var(--sc)); transition: width 1s cubic-bezier(.2, .8, .2, 1); }
+.hero-blabels { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; margin-top: 10px; }
+.blab { display: flex; align-items: center; gap: 6px; font-size: 14.5px; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+.blab i { width: 11px; height: 11px; border-radius: 50%; background: var(--sc); }
+.blab b { color: var(--ink); }
+.col-daily, .col-weekly, .col-monthly, .col-beyond { border-top: 5px solid var(--sc, var(--glass-edge)); }
+.col-daily { --sc: var(--c-daily); } .col-weekly { --sc: var(--c-weekly); } .col-monthly { --sc: var(--c-monthly); } .col-beyond { --sc: var(--c-beyond); }
+.dim-bar { gap: 5px; background: none; overflow: visible; }
+.dim-bar .bseg { background: color-mix(in srgb, var(--sc) 22%, transparent); box-shadow: none; opacity: .85; }
+.hero-blabels { display: grid; gap: 4px 14px; }
+.blab { display: grid; gap: 1px; white-space: normal; }
+.blab-name { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+.blab small { font-size: 13.5px; font-weight: 700; padding-left: 17px; }

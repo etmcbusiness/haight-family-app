@@ -217,3 +217,12 @@ test('a task for both people counts in both halves', () => {
   const done = L.bar([it], st([{ itemId: 'b', action: 'done', day: '2026-12-09', by: 'peter', ts: 1 }]));
   assert.equal(done.peter.pct, 1); assert.equal(done.kiara.pct, 1); assert.equal(done.home, 1);
 });
+
+test('cadence bar: daily / weekly / monthly sections and the overall share', () => {
+  const w = world('2026-12-09', items => [C(items.find(i => i.name === 'Clear the sink & load dishwasher'), 'done', '2026-12-09')]);
+  const b = L.cadenceBar(w.items, w.st);
+  assert.equal(b.daily.doneN, 1); assert.ok(b.daily.pct > 0 && b.daily.pct < 1);
+  assert.equal(b.weekly.done, 0); assert.ok(b.weekly.n > 0);
+  const sum = ['daily', 'weekly', 'monthly', 'beyond'].reduce((a, k) => a + b[k].done, 0), tot = ['daily', 'weekly', 'monthly', 'beyond'].reduce((a, k) => a + b[k].tot, 0);
+  assert.equal(b.all, sum / tot);
+});
