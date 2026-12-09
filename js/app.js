@@ -104,7 +104,7 @@ function barHTML(compact) {
   const streak = L.streak(S.history.days, 'home', C.today);
   const who = p => `<span style="--pc:${color(p)}"><i></i>${esc(name(p))} <b>${pct(b[p].pct)}</b>${compact ? '' : ` · ${b[p].left ? `~${b[p].mins} min left` : 'all done ✓'}`}</span>`;
   return `<div class="hero glass ${compact ? 'compact' : ''}">
-    <div class="hero-labels"><b>Chaos &amp; Order</b><span class="hero-pct">${pct(b.home)} <small>in order</small></span>${streak ? `<span class="streak">🔥 ${streak}-day streak</span>` : ''}</div>
+    <div class="hero-labels"><b>Overall Home Organization</b><span class="hero-pct">${pct(b.home)}</span>${streak ? `<span class="streak">🔥 ${streak}-day streak</span>` : ''}</div>
     <div class="track">${half('peter')}<span class="mid-mark"></span>${half('kiara')}</div>
     <div class="hero-who">${who('peter')}${who('kiara')}</div>
     ${['peter', 'kiara'].map(p => `<button class="hit ${p}" data-act="person" data-p="${p}" aria-label="Open ${esc(name(p))}'s dashboard"></button>`).join('')}</div>`;
@@ -874,7 +874,7 @@ function renderDim() {
   $('#dim').style.setProperty('--dim', S.settings.dimLevel);
   $('#dim .dim-inner').innerHTML = `<div class="dim-clock">${fmtClock.format(L.now())}</div><div class="dim-date">${fmtLong.format(L.now())}</div>
     <div class="dim-bar"><i style="width:${pct(b.peter.pct / 2)};background:${color('peter')}"></i><i style="width:${pct(b.kiara.pct / 2)};background:${color('kiara')};margin-left:auto"></i></div>
-    <div class="dim-pct">Chaos &amp; Order · ${pct(b.home)} in order</div>
+    <div class="dim-pct">Overall Home Organization · ${pct(b.home)}</div>
     <div class="dim-alerts">${urgent.map(i => `<span class="pulse-${C.st[i.id].pri}"><i></i>${esc(i.name)}</span>`).join('')}</div>`;
 }
 let dimTimer;
