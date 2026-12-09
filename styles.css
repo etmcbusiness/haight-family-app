@@ -567,3 +567,11 @@ details.card .notes { margin-top: 12px; }
 .dim-soon span { font-size: 19px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dim-soon i { font-style: normal; font-weight: 900; color: #FFB3C8; }
 .dim-pct small { display: block; margin-top: 4px; font-size: 17px; color: rgba(255, 235, 242, .75); text-align: center; }
+
+/* ---------- calendar: chores coming due on each day ---------- */
+.cal-day h3 small { font-weight: 700; }
+.cal-chores { display: grid; gap: 2px; padding-top: 6px; border-top: 1px dashed rgba(231, 132, 159, .35); }
+.cal-chore { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 2px 6px; border-radius: 10px; text-align: left; font-weight: 700; font-size: 15px; color: var(--ink-soft); }
+.cal-chore i { flex: none; width: 8px; height: 8px; border-radius: 50%; opacity: .8; }
+.cal-chore small { font-weight: 700; }
+.cal-entry.rem { background: rgba(255, 244, 214, .8); }

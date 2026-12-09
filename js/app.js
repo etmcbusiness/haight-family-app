@@ -375,13 +375,19 @@ function dayEntries(k) {
 }
 BODIES.calendar = () => {
   const days = Array.from({ length: 14 }, (_, i) => L.addDays(C.today, i));
-  const dot = p => p === 'both' ? `linear-gradient(90deg,${color('peter')} 50%,${color('kiara')} 50%)` : color(p);
-  return `<div class="glass card soon">📅 <b>Coming soon: Connect Google Calendar</b><small>For now, add events and work / school schedules here.</small></div>
-    <div class="two-btns">${addBtn('Event', 'edit-event')}${addBtn('Work / school schedule', 'edit-sched')}</div>
+  const dot = p => p === 'both' || !p ? `linear-gradient(90deg,${color('peter')} 50%,${color('kiara')} 50%)` : color(p);
+  const title = k => { const d = L.diffDays(C.today, k); return d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : fmtDay(k, { weekday: 'long' }); };
+  // chores that come due on a future day (daily ones would fill every day, so they're left out)
+  const choresOn = k => k <= C.today ? [] : S.items.filter(i => !i.autopay && C.st[i.id].dueDay === k && L.cadence(i, C.st[i.id]) !== 'daily');
+  const remsOn = k => S.reminders.filter(r => !r.done && r.date === k);
+  return `<div class="two-btns">${addBtn('Event', 'edit-event')}${addBtn('Work / school schedule', 'edit-sched')}</div>
     <div class="cal-days">${days.map(k => {
-      const e = dayEntries(k);
-      return `<section class="glass card cal-day ${k === C.today ? 'today' : ''}"><h3>${k === C.today ? 'Today' : relDay(k)} <small>${fmtDay(k)}</small></h3>
-        ${e.map(x => `<button class="cal-entry" data-act="${x.ev ? 'edit-event' : 'edit-sched'}" data-id="${x.ev || x.sched}"><i style="background:${dot(x.person)}"></i>${esc(x.text)}</button>`).join('') || '<small class="empty">Free</small>'}</section>`;
+      const e = dayEntries(k), ch = choresOn(k), rm = remsOn(k);
+      return `<section class="glass card cal-day ${k === C.today ? 'today' : ''}"><h3>${title(k)} <small>${fmtDay(k, { month: 'short', day: 'numeric' })}</small></h3>
+        ${e.map(x => `<button class="cal-entry" data-act="${x.ev ? 'edit-event' : 'edit-sched'}" data-id="${x.ev || x.sched}"><i style="background:${dot(x.person)}"></i>${esc(x.text)}</button>`).join('')}
+        ${rm.map(r => `<button class="cal-entry rem" data-act="go" data-v="section" data-s="reminders"><i style="background:${dot(r.person)}"></i>🔔 ${r.time ? fmt12(r.time) + ' ' : ''}${esc(r.text)}</button>`).join('')}
+        ${ch.length ? `<div class="cal-chores">${ch.map(i => `<button class="cal-chore" data-act="menu" data-id="${i.id}"><i style="background:${color(i.owner)}"></i><span>${esc(i.name)} <small>· ${esc((i.carId && S.cars.find(c => c.id === i.carId)?.nick) || SHORT[i.section] || SECTION_NAME[i.section])}</small></span></button>`).join('')}</div>` : ''}
+        ${e.length || rm.length || ch.length ? '' : '<small class="empty">Free</small>'}</section>`;
     }).join('')}</div>`;
 };
 
