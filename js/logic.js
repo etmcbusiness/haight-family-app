@@ -59,11 +59,14 @@ export function status(item, ctx) {
   if (f.t === 'daily') { dueDay = doneToday ? addDays(today, 1) : today; meter = doneToday ? 0 : 1; }
   else if (f.t === 'every') {
     const fr = f.like && ctx.items[f.like]?.freq.t === 'every' ? ctx.items[f.like].freq : f;
-    if (f.before && ctx.items[f.before]?.due) { // e.g. inspection: one month before the registration date
-      dueDay = addMonths(ctx.items[f.before].due, -1);
-      if (lastReset && diffDays(addDays(dueDay, -90), lastReset.day) >= 0) dueDay = addMonths(dueDay, 12);
-    } else dueDay = item.due ?? (lastReset ? addInterval(lastReset.day, fr) : today); // never done yet: to do now
-    const p = periodDays(fr); meter = (p - diffDays(today, dueDay)) / p;
+    if (f.before) { // e.g. inspection: one month before the registration date
+      if (ctx.items[f.before]?.due) {
+        dueDay = addMonths(ctx.items[f.before].due, -1);
+        if (lastReset && diffDays(addDays(dueDay, -90), lastReset.day) >= 0) dueDay = addMonths(dueDay, 12);
+      } else label = 'Set the registration date';
+    } else if (item.dated && !item.due) label = 'Set the date';
+    else dueDay = item.due ?? (lastReset ? addInterval(lastReset.day, fr) : today); // never done yet: to do now
+    const p = periodDays(fr); meter = dueDay ? (p - diffDays(today, dueDay)) / p : 0;
   } else if (f.t === 'learn') {
     learned = learnedDays(cs);
     if (learned == null) { learning = true; dueDay = lastReset ? addDays(lastReset.day, 7) : today; } // guess weekly until it learns

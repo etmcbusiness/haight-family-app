@@ -79,8 +79,8 @@ test('migration 2 turns old "resets every Monday" items into weekly tasks', asyn
   if (!migrate) return; // db.js touches indexedDB only when opened; import works in Node
   const data = { settings: { schemaVersion: 1 }, items: [{ freq: { t: 'weeklist' } }, { freq: { t: 'daily' } }] };
   migrate(data);
-  assert.deepEqual(data.items.map(i => i.freq), [{ t: 'every', n: 1, unit: 'week' }, { t: 'daily' }]);
-  assert.equal(data.settings.schemaVersion, 4);
+  assert.deepEqual(data.items.slice(0, 2).map(i => i.freq), [{ t: 'every', n: 1, unit: 'week' }, { t: 'daily' }]);
+  assert.equal(data.settings.schemaVersion, 5);
 });
 
 test('learning baskets learn from real washes', () => {
@@ -155,7 +155,7 @@ test('migration 3: one time estimate per task', async () => {
   const { migrate } = await import('../js/db.js');
   const data = { settings: { schemaVersion: 2 }, items: [{ mins: [15, 30] }, { mins: [5] }] };
   migrate(data);
-  assert.deepEqual(data.items.map(i => i.mins), [[15], [5]]);
+  assert.deepEqual(data.items.slice(0, 2).map(i => i.mins), [[15], [5]]);
 });
 
 test('migration 4 + laundry minutes: load 5, fold & put away 10', async () => {
@@ -166,4 +166,28 @@ test('migration 4 + laundry minutes: load 5, fold & put away 10', async () => {
   assert.deepEqual(data.items[1].mins, [15]);
   const b = data.items[0];
   assert.equal(L.minsLeft(b, {}), 5); assert.equal(L.minsLeft(b, { stage: 'fold' }), 10);
+});
+
+test('two cars; the Prius registration waits for a date instead of being due', () => {
+  const w = world('2026-12-09', () => []);
+  assert.deepEqual(w.cars.map(c => c.nick), ['Jeep', 'Prius']);
+  const prius = w.cars[1], svc = n => w.items.find(i => i.carId === prius.id && i.name === n);
+  assert.equal(w.items.filter(i => i.carId === prius.id).length, 6);
+  for (const n of ['Registration renewal', 'Inspection']) {
+    const s = w.st[svc(n).id];
+    assert.equal(s.due, false); assert.match(s.label, /Set the/); assert.equal(L.homeState(svc(n), s), 'later');
+  }
+  svc('Registration renewal').due = '2027-03-01'; // set the sticker date
+  const s = L.status(svc('Inspection'), w.ctx);
+  assert.equal(s.dueDay, '2027-02-01');
+});
+
+test('migration 5 adds the Prius once', async () => {
+  const { migrate } = await import('../js/db.js');
+  const data = { settings: { schemaVersion: 4 }, cars: [{ id: 'j', name: '2013 Jeep Wrangler', style: 'jeep', odo: [] }], items: [{ id: 'r', carId: 'j', name: 'Registration renewal', due: '2027-07-01', order: 3 }] };
+  migrate(data);
+  assert.deepEqual(data.cars.map(c => c.nick), ['Jeep', 'Prius']);
+  assert.equal(data.items.filter(i => i.carId === data.cars[1].id).length, 6);
+  data.settings.schemaVersion = 4; migrate(data); // running again does not add a second Prius
+  assert.equal(data.cars.length, 2);
 });

@@ -53,20 +53,24 @@ export function seedData(today) {
   for (const n of ['Keep the cleaning business supplies stocked', 'Keep the garage clean and organized', 'Look for items to remove and minimize'])
     add('garage', 'peter', n, every(1, 'week'), 3, [10]);
 
-  const car = { id: crypto.randomUUID(), name: '2013 Jeep Wrangler Unlimited Sport', style: 'jeep', body: '#7A1F2B', trim: '#1E1E22', odo: [] };
+  const car = { id: crypto.randomUUID(), name: '2013 Jeep Wrangler Unlimited Sport', nick: 'Jeep', style: 'jeep', body: '#7A1F2B', trim: '#1E1E22', odo: [] };
   carServices(car, add, '2027-07-01');
+  const prius = PRIUS();
+  carServices(prius, add, null);
 
   add('groceries', 'kiara', 'Grocery trip', { t: 'trip' }, 1, [60], ['Everything on the list bought', 'Groceries put away']);
 
-  return { items, cars: [car] };
+  return { items, cars: [car, prius] };
 }
+
+export const PRIUS = () => ({ id: crypto.randomUUID(), name: 'Toyota Prius', nick: 'Prius', style: 'hatchback', body: '#1E1E22', trim: '#3A3A42', odo: [] });
 
 // The six services every car gets; used for the preloaded Jeep and for any car added later.
 export function carServices(car, add, regDue) {
   const x = { carId: car.id };
   add('car', 'peter', 'Oil change', { t: 'miles', soft: 3000, hard: 5000, softPri: 3 }, 1, [60], ['Oil and filter changed'], x);
   add('car', 'peter', 'Tire rotation', { t: 'miles', soft: 9500, hard: 10000 }, 2, [30], ['Tires rotated'], x);
-  const reg = add('car', 'peter', 'Registration renewal', every(1, 'year'), 1, [15], ['Renewed', 'New sticker on'], { ...x, due: regDue, window: 30 });
+  const reg = add('car', 'peter', 'Registration renewal', every(1, 'year'), 1, [15], ['Renewed', 'New sticker on'], { ...x, due: regDue, dated: true, window: 30 }); // regDue may be null: "set the date"
   add('car', 'peter', 'Inspection', { ...every(1, 'year'), before: reg.id }, 1, [60], ['Passed inspection'], { ...x, window: 30 });
   add('car', 'peter', 'Exterior wash', every(1, 'month'), 4, [15], ['Washed and dried'], x);
   add('car', 'peter', 'Interior clean', every(1, 'month'), 3, [30], ['Vacuumed', 'Trash out', 'Dash wiped'], x);

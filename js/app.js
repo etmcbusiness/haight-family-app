@@ -44,7 +44,7 @@ async function load() {
   for (const s of STORES) S[s] = await DB.all(s);
   const was = settings.schemaVersion || 1;
   S.settings = DB.migrate({ ...S, settings: { ...DEFAULT_SETTINGS, ...settings } }).settings; // migrations change S.items in place
-  if (was < DB.SCHEMA) { for (const it of S.items) await DB.put('items', it); await DB.put('kv', S.settings); }
+  if (was < DB.SCHEMA) { for (const s of ['items', 'cars']) for (const x of S[s]) await DB.put(s, x); await DB.put('kv', S.settings); } // keep what the migrations changed
   if (S.settings.people.kiara.name === 'Kiara') { S.settings.people.kiara.name = 'Kiyara'; await DB.put('kv', S.settings); } // old misspelling
   S.history = kv.find(k => k.id === 'history') || { id: 'history', days: {} };
   S.completions.sort((a, b) => a.ts - b.ts);
@@ -172,9 +172,9 @@ function shortDay(k) { // "today", "tomorrow", "Fri" within a week, else "Dec 15
   return d === 0 ? 'today' : d === 1 ? 'tomorrow' : d > 1 && d < 7 ? fmtWkday.format(t) : fmtShortDay.format(t);
 }
 function homeLine(it, s, state) { // two words only: "To do" or "Done"; tasks not due yet just show their date, faded
-  const room = SHORT[it.section] || SECTION_NAME[it.section], when = s.dueDay ? shortDay(s.dueDay) : '';
+  const room = (it.carId && S.cars.find(c => c.id === it.carId)?.nick) || SHORT[it.section] || SECTION_NAME[it.section], when = s.dueDay ? shortDay(s.dueDay) : '';
   if (state === 'done') return `<span class="st done">Done</span> · ${room}${when ? ` · again ${when}` : ''}`;
-  if (state === 'later') return `${s.label ? s.label.replace('Log the odometer to start', 'Log odometer') : s.learning ? 'Learning' : when ? 'Due ' + when : 'Later'} · ${room}`;
+  if (state === 'later') return `${s.label ? s.label.replace('Log the odometer to start', 'Log odometer').replace('Set the registration date', 'Set the date') : s.learning ? 'Learning' : when ? 'Due ' + when : 'Later'} · ${room}`;
   const late = s.flagged ? 'needs it' : s.daysLeft < 0 ? `${-s.daysLeft}d late` : '';
   const step = it.basket ? (s.stage === 'fold' ? 'Fold &amp; put away · ' : 'Load · ') : '';
   return `<span class="st ready ${s.flagged || s.daysLeft < 0 ? 'red' : ''}">To do</span>${late ? ` · ${late}` : ''} · ${room} · ${step}${minsText([L.minsLeft(it, s)])}`;
@@ -253,7 +253,7 @@ BODIES.laundry = id => {
   <h2 class="group">Basket items</h2><div class="rows">${items.map(i => row(i)).join('')}</div>`;
 };
 
-BODIES.car = () => S.cars.map(car => {
+BODIES.car = () => `<div class="cars">${S.cars.map(car => {
   const items = S.items.filter(i => i.carId === car.id), odo = L.latestMiles(car), lastDay = car.odo[car.odo.length - 1]?.day;
   const stale = !lastDay || L.diffDays(lastDay, C.today) > 30;
   return `<section class="car-card glass">
@@ -265,7 +265,7 @@ BODIES.car = () => S.cars.map(car => {
     <div class="rows">${items.map(i => row(i)).join('')}</div>
     ${S.edit ? addBtn('Add service', 'add-item', `data-s="car" data-car="${car.id}"`) : ''}
   </section>`;
-}).join('') + (S.edit || !S.cars.length ? addBtn('Add a car', 'edit-car') : '');
+}).join('')}</div>` + (S.edit || !S.cars.length ? addBtn('Add a car', 'edit-car') : '');
 
 BODIES.plants = () => {
   const water = S.items.filter(i => i.kind === 'water' && open(i));
@@ -404,7 +404,7 @@ function itemForm(it, isNew) {
   if (kind && !f.before) freq = `<div class="two-col">${field('How often', `<select name="ft">${[['daily', 'Daily'], ['day', 'Every N days'], ['week', 'Every N weeks'], ['month', 'Every N months'], ['year', 'Every N years'], ['learn', 'Learn from history']].map(([v, l]) => `<option value="${v}" ${v === kind ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
     ${field('N', `<input type="number" name="n" min="1" max="365" value="${f.n || 1}" inputmode="numeric">`, 'Ignored for daily and learning')}</div>`;
   if (f.before) freq = '<p class="hint">Due one month before the registration date — it moves when the registration date changes.</p>';
-  if (it.due && !it.bill) freq += field('Next due date', `<input type="date" name="due" value="${it.due}" required>`);
+  if ((it.due || it.dated) && !it.bill) freq += field('Next due date', `<input type="date" name="due" value="${it.due || ''}" ${it.dated ? '' : 'required'}>`, it.dated ? 'e.g. the date on the sticker' : '');
   if (f.t === 'miles') freq = `<div class="two-col">${field('Nudge after (miles)', `<input type="number" name="soft" value="${f.soft}" inputmode="numeric">`)}${field('Fully due at (miles)', `<input type="number" name="hard" value="${f.hard}" inputmode="numeric">`)}</div>`;
   if (it.section === 'trash') freq += field('Collection day (optional)', `<select name="pickupDay"><option value="">None set</option>${DOW.map((d, i) => `<option value="${i}" ${String(it.pickupDay) === String(i) ? 'selected' : ''}>${d}</option>`).join('')}</select>`);
   return `<form data-form="item" ${isNew ? `data-new='${esc(JSON.stringify(it))}'` : `data-id="${it.id}"`}><h2>${isNew ? 'Add' : 'Edit'} ${esc(SECTION_NAME[it.section])} item</h2>
@@ -449,10 +449,10 @@ function plantForm(pl) {
 
 function carForm(car) {
   return `<form data-form="car" data-id="${car?.id || ''}"><h2>${car ? 'Edit car' : 'Add a car'}</h2>
-    ${field('Name', `<input name="name" required value="${esc(car?.name)}" placeholder="e.g. 2019 Toyota Prius">`)}
+    <div class="two-col">${field('Name', `<input name="name" required value="${esc(car?.name)}" placeholder="e.g. 2019 Toyota Prius">`)}${field('Short name', `<input name="nick" value="${esc(car?.nick)}" placeholder="e.g. Prius">`, 'Shown on the home screen')}</div>
     <div class="field">Style${seg('style', [['jeep', 'Jeep'], ['hatchback', 'Hatchback'], ['sedan', 'Sedan'], ['suv', 'SUV'], ['truck', 'Truck']], car?.style || 'hatchback')}</div>
     <div class="two-col">${field('Body color', `<input type="color" name="body" value="${car?.body || '#C8CDD4'}">`)}${field('Trim / fender color', `<input type="color" name="trim" value="${car?.trim || '#1E1E22'}">`)}</div>
-    ${car ? '' : field('Registration due', `<input type="date" name="regDue" value="${L.addMonths(C.today, 12)}">`)}
+    ${car ? '' : field('Registration due (optional)', `<input type="date" name="regDue">`, 'Leave empty if you don\'t know it yet')}
     ${formEnd('delete-car', car?.id)}</form>`;
 }
 
@@ -748,7 +748,7 @@ const FORMS = {
       const same = ft === (f.t === 'every' ? f.unit : f.t) && (f.t !== 'every' || f.n === n);
       if (!same) it.freq = ft === 'daily' ? { t: 'daily' } : ft === 'learn' ? { t: 'learn' } : { t: 'every', n, unit: ft };
     }
-    if (fd.has('due')) it.due = fd.get('due');
+    if (fd.has('due')) it.due = fd.get('due') || null; // a registration can stay "not set yet"
     if (fd.has('soft')) it.freq = { ...it.freq, soft: num(fd.get('soft'), it.freq.soft), hard: num(fd.get('hard'), it.freq.hard) };
     if (fd.has('pickupDay')) it.pickupDay = fd.get('pickupDay');
     await upsert('items', it); S.items.sort((a, b) => a.order - b.order); closeSheet(); render();
@@ -777,12 +777,12 @@ const FORMS = {
   },
   async car(fd, form) {
     const old = form.dataset.id && S.cars.find(c => c.id === form.dataset.id);
-    const car = { ...(old || { id: uid(), odo: [] }), name: fd.get('name').trim(), style: fd.get('style'), body: fd.get('body'), trim: fd.get('trim') };
+    const car = { ...(old || { id: uid(), odo: [] }), name: fd.get('name').trim(), nick: fd.get('nick').trim(), style: fd.get('style'), body: fd.get('body'), trim: fd.get('trim') };
     if (!car.name) return;
     if (!old) {
       let order = Math.max(0, ...S.items.map(i => i.order)) + 1;
       const add = (section, owner, nm, freq, pri, mins, done = [], extra = {}) => { const it = { id: uid(), section, owner, name: nm, freq, pri, mins, done, order: order++, created: C.today, ...extra }; S.items.push(it); DB.put('items', it); return it; };
-      carServices(car, add, fd.get('regDue') || L.addMonths(C.today, 12));
+      carServices(car, add, fd.get('regDue') || null);
     }
     await upsert('cars', car); closeSheet(); render();
   },
