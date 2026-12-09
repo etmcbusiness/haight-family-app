@@ -935,7 +935,11 @@ function wire() {
     if (el && !el.disabled) ACTS[el.dataset.act]?.(el.dataset, el, e);
   });
   document.addEventListener('submit', e => { e.preventDefault(); FORMS[e.target.dataset.form]?.(new FormData(e.target), e.target); });
-  document.addEventListener('input', e => { if (e.target.matches('[data-digits]')) e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
+  document.addEventListener('input', e => {
+    if (e.target.matches('[data-digits]')) e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+    const k = e.target.dataset.set; // live colour preview while the picker is open
+    if (k?.startsWith('color:')) { S.settings.people[k.slice(6)].color = e.target.value; document.documentElement.style.setProperty('--' + k.slice(6), e.target.value); }
+  });
   document.addEventListener('change', async e => {
     const t = e.target, k = t.dataset.set;
     if (k) {
@@ -945,7 +949,8 @@ function wire() {
       else if (k.startsWith('w:')) s.weights[k.slice(2)] = Math.max(0, num(v, 1));
       else if (k === 'dimSecs') s.dimSecs = Math.min(3600, Math.max(10, num(v, 60)));
       else s[k] = k === 'dimLevel' ? +v : v;
-      await saveSettings(); t.blur(); render(); wake();
+      await saveSettings(); wake();
+      if (t.type !== 'color') { t.blur(); render(); } // re-rendering would close the colour picker; it stays open until tapped away
     }
     if (t.dataset.photo && t.files[0]) {
       try { await DB.put('photos', { id: uid(), plantId: t.dataset.photo, takenAt: L.now(), blob: await shrink(t.files[0]) }); loadPhotos(); toast({ text: '<b>Photo added</b> 🌱', ms: 3000 }); }
