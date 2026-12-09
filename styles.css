@@ -494,3 +494,26 @@ body.dimmed #view *, body.dimmed #view *::after { animation-play-state: paused !
 .sw-flag { background: var(--red); }
 .row-main { transition: transform .22s ease; touch-action: pan-y; }
 .row.swiping .row-main, .row.swiped .row-main { background: #FFF8FA; position: relative; z-index: 1; }
+
+/* ---------- notes: message board ---------- */
+.top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; }
+.note-pill { justify-self: center; max-width: 100%; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 16px 6px 8px; border-radius: 24px;
+  background: rgba(255, 255, 255, .78); border: 1.5px solid color-mix(in srgb, var(--pc, var(--p1)) 45%, #fff); box-shadow: var(--shadow); font-weight: 800; font-size: 16px; }
+.note-pill.empty { padding: 6px 18px; color: var(--ink-soft); border-style: dashed; box-shadow: none; background: rgba(255, 255, 255, .4); }
+.note-pill-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-pill i { flex: none; font-style: normal; font-size: 13px; font-weight: 900; color: var(--deep); background: var(--p3); border-radius: 10px; padding: 2px 8px; }
+.note-form textarea { resize: none; min-height: 76px; }
+.note-form-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
+.note-form-row .field { margin: 0; }
+.notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.note { padding: 16px 16px 10px; border-top: 6px solid var(--pc); display: grid; gap: 10px; align-content: space-between; animation: rise .3s ease-out; }
+.note.is-done { opacity: .6; }
+.note-text { white-space: pre-line; margin: 0; font-size: 20px; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+.note-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.note-foot small { flex: 1 1 120px; font-weight: 700; }
+.note-btn { min-height: 44px; min-width: 44px; padding: 0 12px; border-radius: 14px; font-weight: 800; font-size: 14px; background: rgba(255, 255, 255, .8); border: 1.5px solid var(--p3); }
+.note-btn.on { background: #FFE4EC; border-color: var(--p2); }
+.note-btn.del { color: var(--ink-soft); }
+details.card summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 17px; }
+details.card .notes { margin-top: 12px; }
+.dock { grid-template-columns: repeat(16, 1fr); }

@@ -177,5 +177,12 @@ export const mark = (cls = '') => `<svg class="mark ${cls}" viewBox="0 0 64 64" 
   <rect x="12" y="6" width="12" height="52" rx="6" fill="var(--peter)"/><rect x="40" y="6" width="12" height="52" rx="6" fill="var(--kiara)"/>
   <g stroke="var(--mark-cut)" stroke-width="3" paint-order="stroke"><path d="M10 24h21v14H10a7 7 0 0 1 0-14z" fill="var(--peter)"/><path d="M33 24h21a7 7 0 0 1 0 14H33z" fill="var(--kiara)"/></g></svg>`;
 
-export const SECTION_ART = { kitchen, living, bedroom, bathroom, trash, gym, garage, groceries, budget, calendar, reminders,
+// Notes: a pinned sticky note with a little heart.
+export const notes = () => svg(`
+  <g class="wobble"><path d="M34 18h52v46l-12 12H34z" fill="#FFF3B8" ${L} stroke-width="2"/><path d="M74 76V64h12" fill="#F5E08A" ${L} stroke-width="2"/>
+  <path d="M42 32h34M42 42h28M42 52h20" stroke="#D9B95A" stroke-width="3" stroke-linecap="round"/></g>
+  <circle cx="60" cy="18" r="5" fill="var(--p1)" ${L} stroke-width="2"/>
+  <path class="twinkle" d="M84 30q-6-6-10 0-4 6 10 14 14-8 10-14-4-6-10 0z" fill="var(--deep)"/>`);
+
+export const SECTION_ART = { notes, kitchen, living, bedroom, bathroom, trash, gym, garage, groceries, budget, calendar, reminders,
   laundry: () => basket(0.6, 'var(--p2)', 'tile'), plants: () => plant(0.7), car: () => car() };

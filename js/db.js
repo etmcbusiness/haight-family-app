@@ -1,6 +1,6 @@
 // IndexedDB: one object store per kind of record, all keyed by `id`.
 import { PETERS_CAR } from './seed.js';
-export const STORES = ['items', 'completions', 'plants', 'photos', 'cars', 'groceries', 'events', 'schedules', 'reminders', 'kv'];
+export const STORES = ['items', 'completions', 'plants', 'photos', 'cars', 'groceries', 'events', 'schedules', 'reminders', 'notes', 'kv'];
 export const SCHEMA = 8;
 // Data migrations by target schemaVersion, run on load and on backup import: { 2: data => { ... } }
 const MIGRATIONS = {
@@ -35,7 +35,7 @@ const MIGRATIONS = {
 
 let db;
 export const open = () => new Promise((res, rej) => {
-  const r = indexedDB.open('haight-family', 1);
+  const r = indexedDB.open('haight-family', 2); // 2: adds the notes store
   r.onupgradeneeded = () => STORES.forEach(s => r.result.objectStoreNames.contains(s) || r.result.createObjectStore(s, { keyPath: 'id' }));
   r.onsuccess = () => res(db = r.result);
   r.onerror = () => rej(r.error);

@@ -1,5 +1,6 @@
 // The preloaded house (§6). Everything here is editable in the app afterwards.
 export const SECTIONS = [
+  ['notes', 'Notes'],
   ['kitchen', 'Kitchen & Dishes'], ['laundry', 'Laundry'], ['living', 'Living Room'], ['bedroom', 'Bedroom'],
   ['bathroom', 'Bathroom'], ['trash', 'Trash'], ['gym', 'Home Gym'], ['garage', 'Cleaning Garage'],
   ['car', 'Car'], ['plants', 'Plants'], ['groceries', 'Groceries'], ['budget', 'Budget'],

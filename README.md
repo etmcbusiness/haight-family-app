@@ -27,6 +27,12 @@ The app keeps the screen awake itself where iPadOS allows it (Screen Wake Lock, 
 - Each section has an **Edit** button: add, rename, reassign, change priority / frequency / minutes, reorder (↑ ↓), delete.
 - The screen dims after 60 seconds. Any tap wakes it (that tap never presses a button underneath).
 
+## Notes for each other
+
+- **Notes** (first room in the bottom bar) is a message board for the two of you: write a note, pick who it's from, **Post note**.
+- The newest note shows at the top of the home screen; tap it to open the board. The Notes button counts notes not yet seen.
+- On a note: **🤍 Got it** (the other person saw it), **📌** pin it to the top, **✓ Done** (moves it under Done, Undo offered), **✕** delete (Undo offered).
+
 ## Backup and restore
 
 Everything lives only on this iPad. Back up every week or so (the dashboard reminds you after 7 days):

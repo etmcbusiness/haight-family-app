@@ -4,7 +4,7 @@ import * as Art from './art.js';
 import { SECTIONS, SECTION_NAME, DEFAULT_SETTINGS, seedData, carServices } from './seed.js';
 
 // ---------- state ----------
-const STORES = ['items', 'completions', 'plants', 'cars', 'groceries', 'events', 'schedules', 'reminders'];
+const STORES = ['items', 'completions', 'plants', 'cars', 'groceries', 'events', 'schedules', 'reminders', 'notes'];
 const S = {
   items: [], completions: [], plants: [], cars: [], groceries: [], events: [], schedules: [], reminders: [],
   settings: null, history: { id: 'history', days: {} },
@@ -111,6 +111,12 @@ function barHTML(compact) {
     ${['peter', 'kiara'].map(p => `<button class="hit ${p}" data-act="person" data-p="${p}" aria-label="Open ${esc(name(p))}'s dashboard"></button>`).join('')}</div>`;
 }
 
+// The newest note, front and centre in the header; tap to open the board.
+function notePill() {
+  const n = openNotes()[0];
+  return n ? `<button class="note-pill" data-act="go" data-v="section" data-s="notes" style="--pc:${color(n.from)}"><span class="who-dot" style="--pc:${color(n.from)}">${esc(name(n.from)[0])}</span><span class="note-pill-text">${esc(n.text)}</span>${openNotes().length > 1 ? `<i>+${openNotes().length - 1}</i>` : ''}</button>`
+    : '<button class="note-pill empty" data-act="go" data-v="section" data-s="notes">💬 Leave a note for each other</button>';
+}
 const VIEWS = {};
 VIEWS.home = () => {
   const backupDays = S.settings.lastBackup ? Math.floor((L.now() - S.settings.lastBackup) / 864e5) : null;
@@ -118,6 +124,7 @@ VIEWS.home = () => {
   return `<div class="home">
     <header class="top">
       <div class="brand">${Art.mark()}<h1>The Haight Family</h1></div>
+      ${notePill()}
       <div class="top-right">${nudge}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Settings">⚙︎</button></div>
     </header>
     <section class="hero-row"><div class="clock"><b>${fmtClock.format(L.now())}</b><span>${fmtLong.format(L.now())}</span></div>${barHTML()}</section>
@@ -156,6 +163,7 @@ function dockBtn(id, on) {
   if (id === 'groceries') n = S.groceries.filter(g => g.onList && !g.inCart).length;
   if (id === 'reminders') { const r = S.reminders.filter(r => !r.done && r.date && r.date <= C.today); n = r.length; hot = r.some(x => x.date < C.today); }
   if (id === 'calendar') n = 0;
+  if (id === 'notes') n = openNotes().filter(x => !x.seen).length;
   return `<button class="dock-btn ${on ? 'on' : ''}" ${id === 'budget' ? 'data-act="everydollar"' : `data-act="go" data-v="section" data-s="${id}"`}>
     <span class="dock-art">${art()}</span><span class="dock-name">${SHORT[id] || SECTION_NAME[id]}</span>${n ? `<i class="dot ${hot ? 'hot' : ''}">${n}</i>` : ''}</button>`;
 }
@@ -235,7 +243,7 @@ VIEWS.person = () => {
 VIEWS.section = () => {
   const id = S.view.s, art = Art.SECTION_ART[id]();
   const body = (BODIES[id] || listBody)(id);
-  return page(SECTION_NAME[id], art, body, { edit: id !== 'calendar' });
+  return page(SECTION_NAME[id], art, body, { edit: !['calendar', 'notes'].includes(id) });
 };
 const BODIES = {};
 function listBody(id) {
@@ -361,6 +369,29 @@ BODIES.calendar = () => {
       return `<section class="glass card cal-day ${k === C.today ? 'today' : ''}"><h3>${k === C.today ? 'Today' : relDay(k)} <small>${fmtDay(k)}</small></h3>
         ${e.map(x => `<button class="cal-entry" data-act="${x.ev ? 'edit-event' : 'edit-sched'}" data-id="${x.ev || x.sched}"><i style="background:${dot(x.person)}"></i>${esc(x.text)}</button>`).join('') || '<small class="empty">Free</small>'}</section>`;
     }).join('')}</div>`;
+};
+
+// ---------- notes: a message board for the two of you ----------
+const ago = ts => { const m = Math.round((L.now() - ts) / 6e4); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : relDay(L.dayKey(ts)); };
+const openNotes = () => S.notes.filter(n => !n.done).sort((a, b) => (b.pinned - a.pinned) || b.ts - a.ts);
+function noteCard(n) {
+  const to = n.from === 'peter' ? 'kiara' : 'peter';
+  return `<article class="note glass ${n.done ? 'is-done' : ''}" style="--pc:${color(n.from)}">
+    <p class="note-text">${esc(n.text)}</p>
+    <footer class="note-foot"><span class="who-dot" style="--pc:${color(n.from)}">${esc(name(n.from)[0])}</span><small><b>${esc(name(n.from))}</b> · ${ago(n.ts)}${n.pinned ? ' · 📌 pinned' : ''}</small>
+      ${n.done ? `<button class="note-btn" data-act="note-done" data-id="${n.id}">↩ Bring back</button>` : `
+      <button class="note-btn ${n.seen ? 'on' : ''}" data-act="note-seen" data-id="${n.id}" aria-label="${esc(name(to))} saw it">${n.seen ? `❤️ ${esc(name(to))} saw it` : '🤍 Got it'}</button>
+      <button class="note-btn" data-act="note-pin" data-id="${n.id}" aria-label="Pin">${n.pinned ? 'Unpin' : '📌'}</button>
+      <button class="note-btn" data-act="note-done" data-id="${n.id}">✓ Done</button>`}
+      <button class="note-btn del" data-act="note-del" data-id="${n.id}" aria-label="Delete note">✕</button></footer></article>`;
+}
+BODIES.notes = () => {
+  const done = S.notes.filter(n => n.done).sort((a, b) => b.done - a.done).slice(0, 20), from = S.settings.lastFrom || 'peter';
+  return `<form class="glass card note-form" data-form="note">
+      <label class="field">Leave a note<textarea name="text" rows="2" required placeholder="e.g. Can you grab milk on the way home? ❤️"></textarea></label>
+      <div class="note-form-row"><div class="field">From${seg('from', [['peter', name('peter')], ['kiara', name('kiara')]], from)}</div><button class="etm-btn">Post note</button></div></form>
+    <div class="notes">${openNotes().map(noteCard).join('') || '<p class="empty glass">No notes yet. Write one above — it shows on the home screen.</p>'}</div>
+    ${done.length ? `<details class="glass card"><summary><b>Done</b> · ${done.length}</summary><div class="notes">${done.map(noteCard).join('')}</div></details>` : ''}`;
 };
 
 BODIES.reminders = () => {
@@ -675,6 +706,10 @@ const ACTS = {
   'edit-toggle': () => { S.edit = !S.edit; render(); },
   close: closeSheet,
   tap: (d, el) => tap(d.id, el),
+  'note-seen': async d => { const n = S.notes.find(x => x.id === d.id); n.seen = !n.seen; await upsert('notes', n); render(); },
+  'note-pin': async d => { const n = S.notes.find(x => x.id === d.id); n.pinned = !n.pinned; await upsert('notes', n); render(); },
+  'note-done': async d => { const n = S.notes.find(x => x.id === d.id), was = n.done; n.done = was ? null : L.now(); await upsert('notes', n); render(); if (!was) toast({ text: '<b>Note done</b>', ms: 5000, undo: async () => { n.done = null; await upsert('notes', n); } }); },
+  'note-del': async d => { const n = S.notes.find(x => x.id === d.id); await remove('notes', n.id); render(); toast({ text: '<b>Note deleted</b>', ms: 6000, undo: () => upsert('notes', n) }); },
   uncheck: d => uncheck(d.id),
   unflag: d => unflag(d.id),
   do: (d, el) => act(d.id, d.a, { el }),
@@ -841,6 +876,14 @@ const FORMS = {
     if (!nm) return;
     await upsert('groceries', { id: uid(), tab: S.tab, name: nm, usual: form.dataset.kind, onList: false, inCart: false, needBy: null });
     render();
+  },
+  async note(fd, form) {
+    const text = fd.get('text').trim(), from = fd.get('from') || 'peter';
+    if (!text) return;
+    await upsert('notes', { id: uid(), text, from, ts: L.now(), seen: false, pinned: false, done: null });
+    S.settings.lastFrom = from; await saveSettings();
+    form.reset?.(); closeSheet(); render(); chime();
+    toast({ text: `<b>Note posted</b> · it's on the home screen`, ms: 3500 });
   },
   async reminder(fd) {
     const text = fd.get('text').trim();
