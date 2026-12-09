@@ -1,4 +1,4 @@
 {
- "version": "2026.12.09-053734",
- "note": "Every task now shows: Ready, Not yet (faded) and Done (crossed out)"
+ "version": "2026.12.09-054427",
+ "note": "Garage tasks now work like every other weekly task"
 }

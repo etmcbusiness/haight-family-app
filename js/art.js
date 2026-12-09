@@ -149,12 +149,5 @@ export const mark = (cls = '') => `<svg class="mark ${cls}" viewBox="0 0 64 64" 
   <rect x="12" y="6" width="12" height="52" rx="6" fill="var(--peter)"/><rect x="40" y="6" width="12" height="52" rx="6" fill="var(--kiara)"/>
   <g stroke="var(--mark-cut)" stroke-width="3" paint-order="stroke"><path d="M10 24h21v14H10a7 7 0 0 1 0-14z" fill="var(--peter)"/><path d="M33 24h21a7 7 0 0 1 0 14H33z" fill="var(--kiara)"/></g></svg>`;
 
-export const ring = (done, total, size = 44) => {
-  const r = 18, c = 2 * Math.PI * r, f = total ? done / total : 0;
-  return `<svg class="ring" viewBox="0 0 44 44" width="${size}" height="${size}" aria-hidden="true"><circle cx="22" cy="22" r="${r}" fill="none" stroke="var(--p3)" stroke-width="5"/>
-    ${f ? `<circle cx="22" cy="22" r="${r}" fill="none" stroke="var(--p1)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c * f} ${c}" transform="rotate(-90 22 22)"/>` : ''}
-    <text x="22" y="26" text-anchor="middle" font-size="11" font-weight="800" fill="var(--ink)">${done}/${total}</text></svg>`;
-};
-
 export const SECTION_ART = { kitchen, living, bedroom, bathroom, trash, gym, garage, groceries, budget, calendar, reminders,
   laundry: () => basket(0.6, 'var(--p2)', 'tile'), plants: () => plant(0.7), car: () => car() };

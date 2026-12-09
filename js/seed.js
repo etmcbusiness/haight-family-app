@@ -51,7 +51,7 @@ export function seedData(today) {
   add('gym', 'peter', 'Mop', every(1, 'month'), 4, [15], ['Floor mopped']);
 
   for (const n of ['Keep the cleaning business supplies stocked', 'Keep the garage clean and organized', 'Look for items to remove and minimize'])
-    add('garage', 'peter', n, { t: 'weeklist' }, 3, [10]);
+    add('garage', 'peter', n, every(1, 'week'), 3, [10]);
 
   const car = { id: crypto.randomUUID(), name: '2013 Jeep Wrangler Unlimited Sport', style: 'jeep', body: '#7A1F2B', trim: '#1E1E22', odo: [] };
   carServices(car, add, '2027-07-01');

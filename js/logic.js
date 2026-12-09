@@ -54,7 +54,7 @@ export function status(item, ctx) {
   const skip = last?.action === 'skip' ? last : null;
   const doneToday = lastReset?.day === today;
   const base = lastReset?.day ?? item.created;
-  let dueDay = null, meter = 0, learning = false, learned = null, pri = item.pri, label = '', alert = false;
+  let dueDay = null, meter = 0, learning = false, learned = null, pri = item.pri, label = '';
 
   if (f.t === 'daily') { dueDay = doneToday ? addDays(today, 1) : today; meter = doneToday ? 0 : 1; }
   else if (f.t === 'every') {
@@ -77,11 +77,6 @@ export function status(item, ctx) {
       label = left > 0 ? `${left.toLocaleString()} mi left` : `${(-left).toLocaleString()} mi over`;
       if (used >= f.soft) { dueDay = today; if (used < f.hard && f.softPri) pri = f.softPri; }
     }
-  } else if (f.t === 'weeklist') {
-    const doneWeek = lastReset && lastReset.day >= weekStart(today);
-    meter = doneWeek ? 0 : 1;
-    alert = !doneWeek && weekday(today) >= 4; // unfinished by Friday
-    if (!doneWeek) dueDay = addDays(weekStart(today), 6);
   } else if (f.t === 'trip') { if (ctx.tripNeeded && !doneToday) dueDay = today; }
   // trash: also due the day before collection day
   if (item.pickupDay != null && item.pickupDay !== '' && weekday(addDays(today, 1)) === +item.pickupDay && !doneToday) dueDay = today;
@@ -89,14 +84,14 @@ export function status(item, ctx) {
   let skippedUntil = null;
   if (skip) { if (skip.until > today) skippedUntil = skip.until; else dueDay = skip.until; }
   const daysLeft = dueDay ? diffDays(today, dueDay) : null;
-  let due = f.t !== 'weeklist' && daysLeft != null && daysLeft <= (item.window || 0);
+  let due = daysLeft != null && daysLeft <= (item.window || 0);
   if (skippedUntil) due = false;
   if (flagged) due = true;
   if (item.bill) pri = daysLeft != null && daysLeft <= 2 ? 1 : 3; // Important at 7 days, urgent at 2
   const complete = doneToday && !flagged;
-  const counts = !item.autopay && !skippedUntil && (f.t === 'weeklist' ? complete : f.t === 'daily' || due || complete);
+  const counts = !item.autopay && !skippedUntil && (f.t === 'daily' || due || complete);
   const stage = item.basket && after.some(c => c.action === 'wash') ? 'fold' : null;
-  const pulse = item.autopay ? 0 : (due && !complete) ? pri : alert ? 3 : 0;
+  const pulse = item.autopay ? 0 : (due && !complete) ? pri : 0;
   return {
     due, dueDay, daysLeft, meter: Math.max(0, Math.min(1, meter)), doneToday, complete, counts, flagged,
     skippedUntil, learning, learned, pri, pulse, label, stage, lastReset,
@@ -158,7 +153,7 @@ export const CADENCES = [['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', '
 export function cadence(item, s) {
   const f = item.freq;
   if (f.t === 'daily') return 'daily';
-  if (f.t === 'weeklist' || f.t === 'trip') return 'weekly';
+  if (f.t === 'trip') return 'weekly';
   const d = f.t === 'learn' ? s?.learned ?? 7 : f.t === 'every' && !f.before ? periodDays(f) : Infinity;
   return d < 7 ? 'daily' : d < 28 ? 'weekly' : d <= 31 ? 'monthly' : 'beyond';
 }
@@ -166,7 +161,6 @@ export function cadence(item, s) {
 // How a task shows on the home screen: 'ready' (do it now), 'done' (done this cycle, crossed out until it comes due
 // again), or 'later' (not due yet, faded; it can still be done early).
 export function homeState(item, s) {
-  if (item.freq.t === 'weeklist') return s.meter === 0 ? 'done' : 'ready'; // the garage list is this week's job
   if (s.due && !s.complete) return 'ready';
   if (s.complete || (s.lastReset && !s.skippedUntil)) return 'done';
   return 'later';

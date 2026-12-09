@@ -56,20 +56,29 @@ test('bar weights, Still good counts, Needs it does not, skipped drops out', () 
   assert.equal(L.bar(w.items, w.st).peter.mins, 43); // 22.5 + 5 + 10 + 5
 });
 
-test('Bedding basket fills exactly 1/14 per day; Monday resets the garage checklist', () => {
+test('Bedding basket fills exactly 1/14 per day; garage tasks are plain weekly tasks', () => {
   for (const d of [0, 1, 7, 13, 14]) {
     const w = world(L.addDays('2026-12-01', d), () => []);
     assert.equal(w.st[w.find('Bedding').id].meter, Math.min(1, d / 14));
   }
   const w14 = world('2026-12-15', () => []);
   assert.equal(w14.st[w14.find('Bedding').id].due, true);
+  // garage: due a week after it was last done, no Monday reset, no Friday pulse
   const g = items => [C(items.find(i => i.name === 'Keep the garage clean and organized'), 'done', '2026-12-09')];
-  const sun = world('2026-12-13', g), mon = world('2026-12-14', g);
-  assert.equal(sun.st[sun.find('Keep the garage clean and organized').id].meter, 0);
-  assert.equal(mon.st[mon.find('Keep the garage clean and organized').id].meter, 1);
-  assert.equal(sun.st[sun.find('Look for items to remove and minimize').id].pulse, 3); // unfinished by Friday
-  const wed = world('2026-12-09', g);
-  assert.equal(wed.st[wed.find('Look for items to remove and minimize').id].pulse, 0);
+  const garage = (day, n = 'Keep the garage clean and organized') => { const w = world(day, g); return w.st[w.find(n).id]; };
+  assert.equal(garage('2026-12-14').due, false); // Monday: still done
+  assert.equal(garage('2026-12-16').due, true); // a week after
+  assert.equal(garage('2026-12-06', 'Look for items to remove and minimize').due, false); // never done: not due till a week in
+  assert.equal(garage('2026-12-06', 'Look for items to remove and minimize').pulse, 0); // Sunday, no weekend nag
+});
+
+test('migration 2 turns old "resets every Monday" items into weekly tasks', async () => {
+  const { migrate } = await import('../js/db.js').catch(() => ({}));
+  if (!migrate) return; // db.js touches indexedDB only when opened; import works in Node
+  const data = { settings: { schemaVersion: 1 }, items: [{ freq: { t: 'weeklist' } }, { freq: { t: 'daily' } }] };
+  migrate(data);
+  assert.deepEqual(data.items.map(i => i.freq), [{ t: 'every', n: 1, unit: 'week' }, { t: 'daily' }]);
+  assert.equal(data.settings.schemaVersion, 2);
 });
 
 test('learning baskets learn from real washes', () => {
@@ -121,7 +130,6 @@ test('home columns: daily / weekly / monthly / beyond by how often', () => {
   assert.equal(c({ t: 'every', n: 2, unit: 'day' }), 'daily'); // trash every 2 days
   assert.equal(c({ t: 'every', n: 1, unit: 'week' }), 'weekly');
   assert.equal(c({ t: 'every', n: 14, unit: 'day' }), 'weekly'); // bedding
-  assert.equal(c({ t: 'weeklist' }), 'weekly');
   assert.equal(c({ t: 'trip' }), 'weekly');
   assert.equal(L.cadence({ freq: { t: 'learn' } }, { learned: null }), 'weekly');
   assert.equal(c({ t: 'every', n: 1, unit: 'month' }), 'monthly');

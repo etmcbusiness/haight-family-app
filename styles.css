@@ -254,11 +254,6 @@ body.dimmed { --cap: #12070F; }
 .mini.ok { background: var(--ok); color: #fff; }
 @media (orientation: portrait), (max-width: 999px) { .baskets { grid-template-columns: repeat(3, 1fr); } }
 
-/* garage */
-.week-card { display: flex; align-items: center; gap: 16px; }
-.week-card div { display: grid; }
-.week-card b { font-size: 20px; }
-
 /* car */
 .car-card { padding: 16px; margin-bottom: 16px; }
 .car-top { display: grid; grid-template-columns: 260px 1fr; gap: 16px; align-items: center; }

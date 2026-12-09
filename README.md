@@ -75,7 +75,7 @@ node --test tests/logic.test.mjs
 - **Registration / inspection** start showing 30 days before their date. An inspection done within 90 days before its date counts for that year.
 - **Bills:** stored with the other items (one list of things that come due) with the bill fields added. Manual bills pulse at 7 days (Important) and 2 days (Urgent + Important). Autopay bills never count toward the bar — they just check themselves off. "Pay bills" counts as one 15-minute session in minutes left, however many bills are due; watering plants likewise counts as 15 minutes total.
 - **Grocery trip** comes due when something on the list is needed within 2 days, or the list reaches 10 items.
-- **Cleaning Garage** pulses (slow, Important) from Friday if the week's checklist isn't finished.
+- **Cleaning Garage** tasks are ordinary weekly tasks (due a week after they were last done), like every other chore. There is no Monday reset.
 - **Trash collection day** (optional, set in Edit): trash is also due the day before.
 - **Monthly** means the same date next month (Jan 31 → Feb 28).
 - **Streaks** count days the bar was at 100% when the day ended (or is at 100% now, for today).

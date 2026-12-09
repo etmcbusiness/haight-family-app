@@ -1,8 +1,11 @@
 // IndexedDB: one object store per kind of record, all keyed by `id`.
 export const STORES = ['items', 'completions', 'plants', 'photos', 'cars', 'groceries', 'events', 'schedules', 'reminders', 'kv'];
-export const SCHEMA = 1;
+export const SCHEMA = 2;
 // Data migrations by target schemaVersion, run on load and on backup import: { 2: data => { ... } }
-const MIGRATIONS = {};
+const MIGRATIONS = {
+  // 2: the garage's "resets every Monday" checklist becomes ordinary weekly tasks (due a week after last done)
+  2: data => { for (const it of data.items || []) if (it.freq?.t === 'weeklist') it.freq = { t: 'every', n: 1, unit: 'week' }; },
+};
 
 let db;
 export const open = () => new Promise((res, rej) => {

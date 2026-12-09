@@ -42,8 +42,9 @@ async function load() {
   const settings = kv.find(k => k.id === 'settings');
   if (!settings) { await resetData(); return load(); }
   for (const s of STORES) S[s] = await DB.all(s);
-  // shortcut: migrations only touch settings today; save the other stores too when one changes them.
-  S.settings = DB.migrate({ ...S, settings: { ...DEFAULT_SETTINGS, ...settings } }).settings;
+  const was = settings.schemaVersion || 1;
+  S.settings = DB.migrate({ ...S, settings: { ...DEFAULT_SETTINGS, ...settings } }).settings; // migrations change S.items in place
+  if (was < DB.SCHEMA) { for (const it of S.items) await DB.put('items', it); await DB.put('kv', S.settings); }
   if (S.settings.people.kiara.name === 'Kiara') { S.settings.people.kiara.name = 'Kiyara'; await DB.put('kv', S.settings); } // old misspelling
   S.history = kv.find(k => k.id === 'history') || { id: 'history', days: {} };
   S.completions.sort((a, b) => a.ts - b.ts);
@@ -159,7 +160,6 @@ function subLine(it, s) {
   else if (s.learning) parts.push(`Learning… (${s.doneCount} of 2 washes)`);
   else if (it.bill) parts.push(`${money(it.amount)} · due ${relDay(it.due)} · ${it.autopay ? 'Autopay' : 'Manual'}${it.last4 ? ` · ${esc(it.method || 'Card')} •${esc(it.last4)}` : ''}`);
   else if (s.label) parts.push(s.label);
-  else if (it.freq.t === 'weeklist') parts.push(s.meter === 0 ? 'Done this week' : 'This week');
   else if (it.freq.t === 'daily') parts.push('Daily');
   else if (s.dueDay) parts.push(s.daysLeft < 0 ? `<em class="red">Overdue ${-s.daysLeft} day${s.daysLeft < -1 ? 's' : ''}</em>` : s.daysLeft === 0 ? 'Due today' : `Next ${relDay(s.dueDay)}`);
   if (s.learned) parts.push(`Learned: every ~${Math.round(s.learned)} days`);
@@ -250,12 +250,6 @@ BODIES.laundry = id => {
     </div>`;
   }).join('')}</div>
   <h2 class="group">Basket items</h2><div class="rows">${items.map(i => row(i)).join('')}</div>`;
-};
-
-BODIES.garage = id => {
-  const items = sec(id), done = items.filter(i => C.st[i.id].meter === 0).length;
-  return `<div class="glass card week-card">${Art.ring(done, items.length, 72)}<div><b>Weekly checklist</b><small>Resets every Monday · about 30 min in all${done < items.length && L.weekday(C.today) >= 4 ? ' · <em class="red">finish before the weekend</em>' : ''}</small></div></div>
-    <div class="rows">${items.map(i => row(i)).join('')}</div>${S.edit ? addBtn('Add checklist item', 'add-item', `data-s="${id}"`) : ''}`;
 };
 
 BODIES.car = () => S.cars.map(car => {
@@ -411,7 +405,6 @@ function itemForm(it, isNew) {
   if (f.before) freq = '<p class="hint">Due one month before the registration date — it moves when the registration date changes.</p>';
   if (it.due && !it.bill) freq += field('Next due date', `<input type="date" name="due" value="${it.due}" required>`);
   if (f.t === 'miles') freq = `<div class="two-col">${field('Nudge after (miles)', `<input type="number" name="soft" value="${f.soft}" inputmode="numeric">`)}${field('Fully due at (miles)', `<input type="number" name="hard" value="${f.hard}" inputmode="numeric">`)}</div>`;
-  if (f.t === 'weeklist') freq = '<p class="hint">Part of the weekly checklist — resets every Monday.</p>';
   if (it.section === 'trash') freq += field('Collection day (optional)', `<select name="pickupDay"><option value="">None set</option>${DOW.map((d, i) => `<option value="${i}" ${String(it.pickupDay) === String(i) ? 'selected' : ''}>${d}</option>`).join('')}</select>`);
   return `<form data-form="item" ${isNew ? `data-new='${esc(JSON.stringify(it))}'` : `data-id="${it.id}"`}><h2>${isNew ? 'Add' : 'Edit'} ${esc(SECTION_NAME[it.section])} item</h2>
     ${field('Name', `<input name="name" required value="${esc(it.name)}" placeholder="e.g. Wipe the microwave">`)}
@@ -660,7 +653,7 @@ const ACTS = {
     sheet(itemForm(it));
   },
   'add-item': d => {
-    const freq = d.s === 'garage' ? { t: 'weeklist' } : { t: 'every', n: 1, unit: 'week' };
+    const freq = { t: 'every', n: 1, unit: 'week' };
     sheet(itemForm({ section: d.s, owner: SECTION_OWNER[d.s] || 'peter', name: '', freq, pri: 3, mins: [10], done: [], ...(d.car ? { carId: d.car } : {}) }, true));
   },
   'delete-item': async d => {
