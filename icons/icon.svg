@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFC2D4"/><stop offset="1" stop-color="#FF8FB1"/></linearGradient>
+    <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6F97"/><stop offset="1" stop-color="#F2547F"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <circle cx="380" cy="130" r="120" fill="#fff" opacity=".25"/>
+  <!-- house -->
+  <path d="M96 262 256 128l160 134v150a20 20 0 0 1-20 20H116a20 20 0 0 1-20-20z" fill="#fff" fill-opacity=".92"/>
+  <path d="M70 270 256 114l186 156" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- flamingo -->
+  <g transform="translate(150 150) scale(3.3)">
+    <path d="M28 6c-6 0-8 7-4 12 3 4 4 8-2 14" fill="none" stroke="url(#fl)" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M27 5.5q5.5-1.2 6.5 4.5l-3.2 2.2" fill="#3A3236"/>
+    <circle cx="28" cy="7.4" r="1.1" fill="#fff"/>
+    <path d="M20 32q8-6 20-2 10 4 6 12-8 6-20 2-8-4-6-12z" fill="url(#fl)"/>
+    <path d="M30 34q8 0 12 6" fill="none" stroke="#fff" stroke-width="2" opacity=".75" stroke-linecap="round"/>
+    <path d="M33 46v18M33 53l-6 4" stroke="#F2547F" stroke-width="2.6" stroke-linecap="round"/>
+  </g>
+</svg>

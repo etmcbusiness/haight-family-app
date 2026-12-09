@@ -1,0 +1,96 @@
+# The Haight Family
+
+A home command center for Peter and Kiara. It runs all day on one iPad on the wall: one glance shows what needs doing, by whom, and how urgent it is; one tap checks it off.
+
+**Live:** https://etmcbusiness.github.io/haight-family-app/
+
+Plain HTML, CSS and JavaScript modules. No build step, no backend, no accounts. All data stays on the iPad (IndexedDB).
+
+## iPad setup
+
+1. On the iPad, open **https://etmcbusiness.github.io/haight-family-app/** in **Safari**.
+2. Tap **Share** (square with an arrow) → **Add to Home Screen** → **Add**.
+3. Open **Haight Family** from the Home Screen (not from Safari — the Home Screen app is the one that keeps its data and runs full screen).
+4. **Settings → Display & Brightness → Auto-Lock → Never.**
+5. Keep the iPad plugged in.
+6. Optional, to lock the iPad to this app: **Settings → Accessibility → Guided Access → On**, then open the app and triple-click the top (or Home) button → **Start**.
+
+The app keeps the screen awake itself where iPadOS allows it (Screen Wake Lock, iPadOS 18.4+ in Home Screen apps); Auto-Lock → Never covers older versions.
+
+## Daily use
+
+- **Tap a row = Done.** A bar at the bottom asks *Who did it?* for 10 seconds (it already picked the likely person — tap the other name only if someone else did it) and offers **Undo**.
+- **Long-press a row** or tap **•••** for **👍 Still good**, **⚑ Needs it — couldn't get to it**, and **Skip** (1 day … 1 year, or pick a day on a calendar).
+- Credit always goes to the owner's half of the bar; the row shows "done by Peter" when someone else did it.
+- Each section has an **Edit** button: add, rename, reassign, change priority / frequency / minutes, reorder (↑ ↓), delete.
+- The screen dims after 60 seconds. Any tap wakes it (that tap never presses a button underneath).
+
+## Backup and restore
+
+Everything lives only on this iPad. Back up every week or so (the dashboard reminds you after 7 days):
+
+- **Settings → Export backup** → the share sheet opens → **Save to Files** (or AirDrop it to a phone or Mac). One `.json` file holds everything, photos included.
+- **Settings → Import backup** → pick the file → confirm. This replaces everything on the iPad with the backup.
+
+## Deploying changes
+
+Edit the files, then from this folder (Git Bash or Terminal):
+
+```
+./deploy.sh "What changed"
+```
+
+It runs the tests, stamps a new `version.json`, commits and pushes. GitHub Pages publishes the `main` branch about a minute later. (If you push without the script, the site still updates, but the iPad only picks it up when the app is next reopened, because `version.json` did not change.) The iPad checks `version.json` every 10 minutes and reloads itself the next time the screen is dimmed (never in the middle of a tap).
+
+To try it on a computer first: run any static server in this folder (for example `npx serve .`) and open it in a browser. Add `?now=2027-06-01T15:00:00Z` to the address to run the app at a fake date and time.
+
+Tests (house rules with a fake clock: midnight, Monday and month rollovers, bar weights, learning baskets, bedding 1/14 per day, mileage, registration/inspection, autopay, streaks):
+
+```
+node --test tests/
+```
+
+## Files
+
+| File | What it does |
+|---|---|
+| `index.html` | Page shell, iPad/PWA meta tags |
+| `styles.css` | All styling; colors are tokens on `:root` |
+| `js/logic.js` | The rules: due dates, meters, learning, the bar, streaks, autopay. No DOM. |
+| `js/seed.js` | The preloaded chores, the Jeep, default settings |
+| `js/db.js` | IndexedDB, schema version + migrations, backup export/import |
+| `js/art.js` | The animated SVG illustrations |
+| `js/app.js` | Screens, taps, dim mode, live updates |
+| `sw.js` | Offline support |
+
+## Defaults I chose
+
+- **First day:** daily items are due today; weekly / monthly items start their clock on the day the app is first opened, so they first come due one interval later (the house starts "in good shape").
+- **"Who did it?"** — one tap completes and credits the likely person (the dashboard you're on, or the owner on the main screen); the bottom bar lets you switch to the other person for 10 seconds. This keeps it truly one tap.
+- **Long-press** opens the action menu after about half a second.
+- **Learning baskets:** weighted average of the last 5 gaps between washes (most recent counts most). Each "Still good" or skip since the last wash stretches it 15% (up to 5 times). Kept between 1 and 60 days. A wash counts when **Folded & put away** is tapped; **Start wash** only marks the stage.
+- **Basket credit:** the bar fills when the basket is folded, not when the wash starts. Minutes left drop to 20 after the wash starts.
+- **Change sheets** follows the Bedding basket's interval (14 days) but keeps its own clock.
+- **Oil change:** at 3,000 miles it shows as due with the gentle (Important) pulse; at 5,000 the fast P1 pulse. **Tire rotation** is due within 500 miles of 10,000. Until a service is logged, miles count from the first odometer reading entered.
+- **Registration / inspection** start showing 30 days before their date. An inspection done within 90 days before its date counts for that year.
+- **Bills:** stored with the other items (one list of things that come due) with the bill fields added. Manual bills pulse at 7 days (Important) and 2 days (Urgent + Important). Autopay bills never count toward the bar — they just check themselves off. "Pay bills" counts as one 15-minute session in minutes left, however many bills are due; watering plants likewise counts as 15 minutes total.
+- **Grocery trip** comes due when something on the list is needed within 2 days, or the list reaches 10 items.
+- **Cleaning Garage** pulses (slow, Important) from Friday if the week's checklist isn't finished.
+- **Trash collection day** (optional, set in Edit): trash is also due the day before.
+- **Monthly** means the same date next month (Jan 31 → Feb 28).
+- **Top Priorities** shows up to 6: overdue/flagged first, then by priority, with reminders due today after the P1s.
+- **Streaks** count days the bar was at 100% when the day ended (or is at 100% now, for today).
+- **Dim:** 70% dark overlay with a blur over the app, big clock, date, the bar and red dots for urgent (P1/P2, overdue or flagged) items. The dim content shifts up to ±20px every 3 minutes.
+- **Colors:** Peter `#F2547F` (rose), Kiara `#D96FD0` (orchid pink) — both editable in Settings.
+- **Font:** Nunito from Google Fonts; it's cached for offline use after the first load.
+- **Plant photo date stamp** is an overlay label on the photo, not burned into the image.
+- **Calendar** shows the next 14 days; work/school schedules repeat on the chosen weekdays.
+- **EveryDollar** button opens `https://www.everydollar.com/app` (iOS hands it to the app if installed). If it opens the website instead, the website works the same.
+- **Time zone** is always America/Chicago, even if the iPad is set to something else.
+- Deleting an item leaves its old history records in the database (harmless, tiny).
+
+## Roadmap
+
+- **Google Calendar connection** — events already carry a `source` field so imported events can sit next to manual ones.
+- **Phone access / sync** between the iPad and phones — needs a free cloud database such as Firebase or Supabase.
+- **EveryDollar sync** — not possible today; EveryDollar has no public API.

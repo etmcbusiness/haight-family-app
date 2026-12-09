@@ -1,0 +1,116 @@
+// Fake-clock harness for the house rules. Run: node --test tests/
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as L from '../js/logic.js';
+import { seedData } from '../js/seed.js';
+
+const at = iso => L.setNow(Date.parse(iso)); // Chicago is UTC-6 in winter
+const C = (item, action, day, extra = {}) => ({ id: Math.random() + '', itemId: item.id, action, day, ts: 0, by: item.owner, ...extra });
+
+function world(today, comps = [], extra = {}) {
+  const { items, cars } = seedData('2026-12-01');
+  const byItem = {};
+  for (const c of comps(items)) (byItem[c.itemId] ||= []).push(c);
+  const ctx = { today, byItem, items: Object.fromEntries(items.map(i => [i.id, i])), cars: Object.fromEntries(cars.map(c => [c.id, c])), ...extra };
+  const st = Object.fromEntries(items.map(i => [i.id, L.status(i, ctx)]));
+  return { items, cars, st, ctx, find: n => items.find(i => i.name === n) };
+}
+
+test('Chicago day boundaries and Monday weeks', () => {
+  at('2026-12-08T05:59:00Z'); assert.equal(L.dayKey(), '2026-12-07'); // 11:59 pm Chicago
+  at('2026-12-08T06:00:00Z'); assert.equal(L.dayKey(), '2026-12-08'); // midnight rollover
+  assert.equal(L.weekStart('2026-12-13'), '2026-12-07'); // Sunday belongs to the week that started Monday
+  assert.equal(L.weekStart('2026-12-14'), '2026-12-14');
+  assert.equal(L.addMonths('2027-01-31', 1), '2027-02-28');
+  assert.equal(L.addMonths('2027-07-01', -1), '2027-06-01');
+});
+
+test('daily items roll over at midnight while the app stays open', () => {
+  const comps = items => [C(items[0], 'done', '2026-12-07')];
+  const a = world('2026-12-07', comps), b = world('2026-12-08', comps);
+  const sink = 'Clear the sink & load dishwasher';
+  assert.equal(a.st[a.find(sink).id].complete, true);
+  assert.equal(b.st[b.find(sink).id].complete, false);
+  assert.equal(b.st[b.find(sink).id].due, true);
+});
+
+test('bar weights, Still good counts, Needs it does not, skipped drops out', () => {
+  const w = world('2026-12-01', () => []);
+  const peter = w.items.filter(i => i.owner === 'peter' && w.st[i.id].counts).map(i => i.name).sort();
+  // day one: Peter's daily items only (kitchen x3 + weights)
+  assert.deepEqual(peter, ['Clear the sink & load dishwasher', 'Put weights away', 'Unload dishwasher', 'Wipe counters & stove']);
+  const total = 8 + 8 + 3 + 1;
+  const run = acts => { const x = world('2026-12-01', items => acts.map(([n, a, e]) => C(items.find(i => i.name === n), a, '2026-12-01', e))); return L.bar(x.items, x.st); };
+  assert.equal(run([['Clear the sink & load dishwasher', 'done']]).peter.pct, 8 / total);
+  assert.equal(run([['Unload dishwasher', 'stillGood']]).peter.pct, 8 / total);
+  assert.equal(run([['Unload dishwasher', 'needsIt']]).peter.pct, 0);
+  const skipped = run([['Clear the sink & load dishwasher', 'skip', { until: '2026-12-03' }]]);
+  assert.equal(skipped.peter.pct, 0); // still 0 done, but total shrank:
+  const x = world('2026-12-01', items => [C(items.find(i => i.name === 'Clear the sink & load dishwasher'), 'skip', '2026-12-01', { until: '2026-12-03' }), C(items.find(i => i.name === 'Unload dishwasher'), 'done', '2026-12-01')]);
+  assert.equal(L.bar(x.items, x.st).peter.pct, 8 / (total - 8));
+  // Peter doing Kiara's item fills Kiara's half
+  const k = world('2026-12-01', items => [{ ...C(items.find(i => i.name === 'Pick up / straighten'), 'done', '2026-12-01'), by: 'peter' }]);
+  const kb = L.bar(k.items, k.st);
+  assert.ok(kb.kiara.pct > 0); assert.equal(kb.peter.pct, 0);
+  // minutes: range uses midpoint
+  assert.equal(L.bar(w.items, w.st).peter.mins, 43); // 22.5 + 5 + 10 + 5
+});
+
+test('Bedding basket fills exactly 1/14 per day; Monday resets the garage checklist', () => {
+  for (const d of [0, 1, 7, 13, 14]) {
+    const w = world(L.addDays('2026-12-01', d), () => []);
+    assert.equal(w.st[w.find('Bedding').id].meter, Math.min(1, d / 14));
+  }
+  const w14 = world('2026-12-15', () => []);
+  assert.equal(w14.st[w14.find('Bedding').id].due, true);
+  const g = items => [C(items.find(i => i.name === 'Keep the garage clean and organized'), 'done', '2026-12-09')];
+  const sun = world('2026-12-13', g), mon = world('2026-12-14', g);
+  assert.equal(sun.st[sun.find('Keep the garage clean and organized').id].meter, 0);
+  assert.equal(mon.st[mon.find('Keep the garage clean and organized').id].meter, 1);
+  assert.equal(sun.st[sun.find('Look for items to remove and minimize').id].pulse, 3); // unfinished by Friday
+  const wed = world('2026-12-09', g);
+  assert.equal(wed.st[wed.find('Look for items to remove and minimize').id].pulse, 0);
+});
+
+test('learning baskets learn from real washes', () => {
+  const w0 = world('2026-12-05', items => [C(items.find(i => i.name === 'Whites'), 'done', '2026-12-01')]);
+  assert.equal(w0.st[w0.find('Whites').id].learning, true);
+  const days = ['2026-12-01', '2026-12-05', '2026-12-09'];
+  const w = world('2026-12-11', items => days.map(d => C(items.find(i => i.name === 'Whites'), 'done', d)));
+  const s = w.st[w.find('Whites').id];
+  assert.equal(s.learned, 4); assert.equal(s.meter, 0.5); assert.equal(s.due, false);
+  const nudged = world('2026-12-13', items => [...days.map(d => C(items.find(i => i.name === 'Whites'), 'done', d)), C(items.find(i => i.name === 'Whites'), 'stillGood', '2026-12-13')]);
+  assert.ok(nudged.st[nudged.find('Whites').id].learned > 4);
+});
+
+test('month rollover, mileage, registration and inspection', () => {
+  const w = world('2027-06-01', () => []);
+  assert.equal(w.st[w.find('Registration renewal').id].due, true); // within 30 days of July 1
+  assert.equal(w.st[w.find('Inspection').id].dueDay, '2027-06-01');
+  w.cars[0].odo.push({ day: '2026-12-01', miles: 100000 }, { day: '2027-01-01', miles: 103100 });
+  const s = L.status(w.find('Oil change'), w.ctx);
+  assert.equal(s.due, true); assert.equal(s.pri, 3); assert.equal(s.label, '1,900 mi left');
+  w.cars[0].odo.push({ day: '2027-02-01', miles: 105000 });
+  assert.equal(L.status(w.find('Oil change'), w.ctx).pri, 1);
+  assert.equal(L.status(w.find('Tire rotation'), w.ctx).due, false);
+  const dec = world('2026-12-31', () => []); assert.equal(dec.st[dec.find('Deep clean (dust, under cushions, surfaces)').id].due, false);
+  const jan = world('2027-01-01', () => []);
+  assert.equal(jan.st[jan.find('Deep clean (dust, under cushions, surfaces)').id].due, true);
+});
+
+test('autopay bills pay themselves on the due day, catching up', () => {
+  const bill = { id: 'b', bill: true, autopay: true, due: '2026-12-15', freq: { t: 'every', n: 1, unit: 'month' } };
+  assert.equal(L.autopays([bill], '2026-12-14').length, 0);
+  const [a] = L.autopays([bill], '2027-02-20');
+  assert.deepEqual(a.days, ['2026-12-15', '2027-01-15', '2027-02-15']); assert.equal(a.next, '2027-03-15');
+  const manual = { id: 'm', bill: true, pri: 3, owner: 'peter', mins: [15], group: 'bills', due: '2026-12-10', freq: { t: 'every', n: 1, unit: 'month' }, window: 7 };
+  const st = d => L.status(manual, { today: d, byItem: {}, items: {}, cars: {} });
+  assert.equal(st('2026-12-02').due, false); assert.equal(st('2026-12-03').pri, 3); assert.equal(st('2026-12-08').pri, 1);
+});
+
+test('streaks count consecutive 100% days', () => {
+  const h = { '2026-12-05': { home: 1 }, '2026-12-06': { home: 1 }, '2026-12-07': { home: 1 }, '2026-12-08': { home: 0.4 } };
+  assert.equal(L.streak(h, 'home', '2026-12-08'), 3);
+  h['2026-12-08'].home = 1;
+  assert.equal(L.streak(h, 'home', '2026-12-08'), 4);
+});
