@@ -204,9 +204,10 @@ function shortDay(k) { // "today", "tomorrow", "Fri" within a week, else "Dec 15
 }
 function homeLine(it, s, state) { // two words only: "To do" or "Done"; tasks not due yet just show their date, faded
   const room = (it.carId && S.cars.find(c => c.id === it.carId)?.nick) || SHORT[it.section] || SECTION_NAME[it.section], when = s.dueDay ? shortDay(s.dueDay) : '';
+  if (s.skippedUntil) return `<span class="st later">Skipped until ${shortDay(s.skippedUntil)}</span> · ${room}`;
   if (state === 'done') return `<span class="st done">Done</span> · ${room}${when ? ` · again ${when}` : ''}`;
   if (state === 'later') return `${s.label ? s.label.replace('Log the odometer to start', 'Log odometer').replace('Set the registration date', 'Set the date') : s.learning ? 'Learning' : when ? 'Due ' + when : 'Later'} · ${room}`;
-  const late = s.flagged ? 'needs it' : s.daysLeft < 0 ? `${-s.daysLeft}d late` : '';
+  const late = s.flagged ? 'Needs it' : s.daysLeft < 0 ? `${-s.daysLeft}d late` : '';
   const step = it.basket ? (s.stage === 'fold' ? 'Fold &amp; put away · ' : 'Load · ') : '';
   return `<span class="st ready ${s.flagged || s.daysLeft < 0 ? 'red' : ''}">To do</span>${late ? ` · ${late}` : ''} · ${room} · ${step}${minsText([L.minsLeft(it, s)])}`;
 }
@@ -267,7 +268,10 @@ function listBody(id) {
     const t = items[0];
     if (t?.pickupDay != null && t.pickupDay !== '') top = `<p class="chip-line">🚛 Collection day: <b>${DOW[t.pickupDay]}</b> (trash is due the day before)</p>`;
   }
-  return `${top}<div class="rows">${items.map(i => row(i)).join('')}</div>${S.edit ? addBtn('Add item', 'add-item', `data-s="${id}"`) : ''}`;
+  // same look as the home columns (To do / Done); Edit mode keeps the reorder arrows
+  const list = S.edit ? `<div class="rows">${items.map(i => row(i)).join('')}</div>`
+    : `<section class="col glass room-list"><div class="col-list">${items.map(i => row(i, { home: L.homeState(i, C.st[i.id]) })).join('') || '<p class="empty">No tasks here yet.</p>'}</div></section>`;
+  return `${top}${list}${addBtn('Add a task', 'add-item', `data-s="${id}"`)}`;
 }
 
 BODIES.laundry = id => {
@@ -293,7 +297,7 @@ BODIES.car = () => `<div class="cars">${S.cars.map(car => {
       <div><h2>${esc(car.name)}</h2>${items.length ? `<p class="odo">${odo != null ? `<b>${odo.toLocaleString()}</b> miles · logged ${relDay(lastDay)}` : 'No odometer reading yet'}</p>` : '<p class="odo">No tasks for this car</p>'}
       ${stale ? `<p class="ask">${odo == null ? 'Log the odometer so oil and tire reminders can start.' : "It's been a while — what does the odometer say?"}</p>` : ''}
       <div class="car-btns">${items.length ? `<button class="etm-btn" data-act="odo" data-id="${car.id}">Update odometer</button>` : ''}${S.edit ? `<button class="text-btn" data-act="edit-car" data-id="${car.id}">Edit car</button>` : ''}</div></div></div>
-    ${items.length ? `<h3 class="group">Service timeline</h3><div class="rows">${items.map(i => row(i)).join('')}</div>` : ''}
+    ${items.length ? `<h3 class="group">Services</h3>${S.edit ? `<div class="rows">${items.map(i => row(i)).join('')}</div>` : `<div class="col room-list car-list"><div class="col-list">${items.map(i => row(i, { home: L.homeState(i, C.st[i.id]) })).join('')}</div></div>`}` : ''}
     ${S.edit ? addBtn('Add service', 'add-item', `data-s="car" data-car="${car.id}"`) : ''}
   </section>`;
 }).join('')}</div>` + (S.edit || !S.cars.length ? addBtn('Add a car', 'edit-car') : '');
