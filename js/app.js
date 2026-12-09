@@ -462,12 +462,12 @@ function itemForm(it, isNew) {
   const f = it.freq, kind = f.t === 'daily' ? 'daily' : f.t === 'learn' ? 'learn' : f.t === 'every' ? f.unit : null;
   let freq = '';
   if (kind && !f.before) freq = `<div class="two-col">${field('How often', `<select name="ft">${[['daily', 'Daily'], ['day', 'Every N days'], ['week', 'Every N weeks'], ['month', 'Every N months'], ['year', 'Every N years'], ['learn', 'Learn from history']].map(([v, l]) => `<option value="${v}" ${v === kind ? 'selected' : ''}>${l}</option>`).join('')}</select>`)}
-    ${field('N', `<input type="number" name="n" min="1" max="365" value="${f.n || 1}" inputmode="numeric">`, 'Ignored for daily and learning')}</div>`;
+    ${field('Every how many?', `<input type="number" name="n" min="1" max="365" value="${f.n || 1}" inputmode="numeric" placeholder="e.g. 2">`, 'e.g. 2 = every 2 weeks (not used for daily)')}</div>`;
   if (f.before) freq = '<p class="hint">Due one month before the registration date — it moves when the registration date changes.</p>';
   if ((it.due || it.dated) && !it.bill) freq += field('Next due date', `<input type="date" name="due" value="${it.due || ''}" ${it.dated ? '' : 'required'}>`, it.dated ? 'e.g. the date on the sticker' : '');
   if (f.t === 'miles') freq = `<div class="two-col">${field('Nudge after (miles)', `<input type="number" name="soft" value="${f.soft}" inputmode="numeric">`)}${field('Fully due at (miles)', `<input type="number" name="hard" value="${f.hard}" inputmode="numeric">`)}</div>`;
   if (it.section === 'trash') freq += field('Collection day (optional)', `<select name="pickupDay"><option value="">None set</option>${DOW.map((d, i) => `<option value="${i}" ${String(it.pickupDay) === String(i) ? 'selected' : ''}>${d}</option>`).join('')}</select>`);
-  return `<form data-form="item" ${isNew ? `data-new='${esc(JSON.stringify(it))}'` : `data-id="${it.id}"`}><h2>${isNew ? 'Add' : 'Edit'} ${esc(SECTION_NAME[it.section])} item</h2>
+  return `<form data-form="item" ${isNew ? `data-new='${esc(JSON.stringify(it))}'` : `data-id="${it.id}"`}><h2>${isNew ? 'New task' : 'Edit task'} <small class="h2-sub">· ${esc(SECTION_NAME[it.section])}</small></h2>
     ${field('Name', `<input name="name" required value="${esc(it.name)}" placeholder="e.g. Wipe the microwave">`)}
     <div class="field">Whose job${seg('owner', [['peter', name('peter')], ['kiara', name('kiara')]], it.owner)}</div>
     <div class="field">Priority<div class="pri-pick">${[1, 2, 3, 4].map(n => `<label><input type="radio" name="pri" value="${n}" ${n === it.pri ? 'checked' : ''}><span><b>${n}</b><small>${QUAD[n]}</small></span></label>`).join('')}</div></div>
@@ -533,7 +533,10 @@ function schedForm(s) {
 }
 
 // ---------- sheets, modal, toast ----------
-function sheet(html, cls = '') { $('#sheet').innerHTML = `<div class="sheet-bg" data-act="close"></div><div class="sheet glass ${cls}" role="dialog" aria-modal="true">${html}</div>`; $('#sheet').hidden = false; }
+function sheet(html, cls = '') { // every pop-up: tap outside or × to close
+  const x = html.includes('tm-x') ? '' : '<button type="button" class="sheet-x" data-act="close" aria-label="Close">×</button>';
+  $('#sheet').innerHTML = `<div class="sheet-bg" data-act="close"></div><div class="sheet glass ${cls}" role="dialog" aria-modal="true">${x}${html}</div>`; $('#sheet').hidden = false;
+}
 function closeSheet() { $('#sheet').hidden = true; $('#sheet').innerHTML = ''; }
 function ask(title, body, ok = 'OK', danger = false) {
   return new Promise(res => {

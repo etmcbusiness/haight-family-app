@@ -575,3 +575,12 @@ details.card .notes { margin-top: 12px; }
 .cal-chore i { flex: none; width: 8px; height: 8px; border-radius: 50%; opacity: .8; }
 .cal-chore small { font-weight: 700; }
 .cal-entry.rem { background: rgba(255, 244, 214, .8); }
+
+/* ---------- every pop-up: × in the corner, title clear of it ---------- */
+.sheet-x { position: absolute; top: 10px; right: 10px; z-index: 2; width: 44px; height: 44px; border-radius: 50%; font-size: 26px; line-height: 1; color: var(--ink-soft); }
+.sheet-x:active { background: var(--p3); }
+.sheet > form > h2:first-child, .sheet > h2:first-of-type { padding-right: 44px; }
+.h2-sub { font-size: 16px; font-weight: 800; color: var(--ink-soft); }
+.sheet { position: relative; }
+.sheet .form-actions { position: sticky; bottom: -22px; z-index: 2; margin: 8px -22px -22px; padding: 12px 22px 18px; background: linear-gradient(rgba(255, 255, 255, 0), rgba(255, 249, 251, .97) 30%); } /* Save always in reach */
+.sheet.menu .form-actions { bottom: -12px; margin: 8px -18px -12px; padding: 10px 18px 14px; }
