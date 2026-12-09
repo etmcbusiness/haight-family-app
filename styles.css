@@ -126,7 +126,7 @@ body.dimmed { --cap: #12070F; }
 .col { display: flex; flex-direction: column; min-height: 0; padding: 12px 10px 10px; }
 .col-head { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 8px; }
 .col-head h2 { font-size: 19px; font-weight: 900; }
-.count { min-width: 30px; height: 30px; padding: 0 9px; border-radius: 15px; display: grid; place-items: center; font-weight: 900; font-size: 15px; background: var(--deep); color: #fff; }
+.count { min-width: 30px; height: 30px; padding: 0 12px; white-space: nowrap; border-radius: 15px; display: grid; place-items: center; font-weight: 900; font-size: 15px; background: var(--deep); color: #fff; }
 .count.ok { background: rgba(34, 160, 107, .14); color: var(--ok); }
 .col-list { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .col .row.glass { background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 14px; }
@@ -143,8 +143,13 @@ body.dimmed { --cap: #12070F; }
 .col .pulse-2 .check::after { animation: pulse 1.2s ease-in-out infinite; }
 .col .pulse-3 .check::after { animation: blip 3.6s ease-out infinite; }
 .col .pulse-4 .check::after { animation: pulse 7s ease-in-out infinite; }
-.all-set { margin: 18px 0; text-align: center; font-weight: 800; color: var(--ok); }
-.col-foot { margin: 6px 6px 0; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.col .is-later { opacity: .5; }
+.col .is-done { opacity: .62; }
+.st { font-weight: 900; }
+.st.ready { color: var(--deep); }
+.st.ready.red { color: var(--red); }
+.st.done { color: var(--ok); }
+.st.later { color: var(--ink-soft); }
 .empty { color: var(--ink-soft); font-weight: 700; text-align: center; padding: 14px; margin: 0; }
 
 /* the rooms, as one quiet row of icons */

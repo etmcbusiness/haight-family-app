@@ -129,3 +129,14 @@ test('home columns: daily / weekly / monthly / beyond by how often', () => {
   assert.equal(c({ t: 'every', n: 1, unit: 'year' }), 'beyond');
   assert.equal(c({ t: 'miles', soft: 3000, hard: 5000 }), 'beyond');
 });
+
+test('home states: ready, done (crossed out until due again), later (faded)', () => {
+  const it = { id: 'v', freq: { t: 'every', n: 1, unit: 'week' }, created: '2026-12-08', pri: 4, mins: [15] };
+  const st = (cs, today) => L.status(it, { today, byItem: { v: cs }, items: { v: it }, cars: {} });
+  assert.equal(L.homeState(it, st([], '2026-12-10')), 'later'); // never done, not due yet
+  assert.equal(L.homeState(it, st([], '2026-12-15')), 'ready'); // a week later
+  const done = [{ itemId: 'v', action: 'done', day: '2026-12-10', ts: 1 }];
+  assert.equal(L.homeState(it, st(done, '2026-12-10')), 'done'); // done early: crossed out
+  assert.equal(L.homeState(it, st(done, '2026-12-14')), 'done'); // stays crossed out
+  assert.equal(L.homeState(it, st(done, '2026-12-17')), 'ready'); // due again a week after it was done
+});

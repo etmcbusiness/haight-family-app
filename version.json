@@ -1,4 +1,4 @@
 {
- "version": "2026.12.09-052859",
- "note": "Pull down now checks GitHub right away"
+ "version": "2026.12.09-053734",
+ "note": "Every task now shows: Ready, Not yet (faded) and Done (crossed out)"
 }

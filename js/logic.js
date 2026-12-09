@@ -162,3 +162,12 @@ export function cadence(item, s) {
   const d = f.t === 'learn' ? s?.learned ?? 7 : f.t === 'every' && !f.before ? periodDays(f) : Infinity;
   return d < 7 ? 'daily' : d < 28 ? 'weekly' : d <= 31 ? 'monthly' : 'beyond';
 }
+
+// How a task shows on the home screen: 'ready' (do it now), 'done' (done this cycle, crossed out until it comes due
+// again), or 'later' (not due yet, faded; it can still be done early).
+export function homeState(item, s) {
+  if (item.freq.t === 'weeklist') return s.meter === 0 ? 'done' : 'ready'; // the garage list is this week's job
+  if (s.due && !s.complete) return 'ready';
+  if (s.complete || (s.lastReset && !s.skippedUntil)) return 'done';
+  return 'later';
+}

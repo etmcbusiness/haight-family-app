@@ -127,13 +127,15 @@ const urgency = it => { const s = C.st[it.id]; return [(s.daysLeft < 0 || s.flag
 const byUrgency = (a, b) => { const A = urgency(a), B = urgency(b); return A[0] - B[0] || A[1] - B[1] || A[2] - B[2]; };
 function cadenceCol([key, label]) {
   const items = S.items.filter(i => !i.autopay && L.cadence(i, C.st[i.id]) === key);
-  const todo = items.filter(i => open(i) || i.id === S.justDone).sort(byUrgency);
+  const state = Object.fromEntries(items.map(i => [i.id, L.homeState(i, C.st[i.id])]));
+  const due = i => C.st[i.id].dueDay || '9999';
+  const pick = (k, cmp) => items.filter(i => state[i.id] === k).sort(cmp);
+  const list = [...pick('ready', byUrgency), ...pick('later', (a, b) => due(a).localeCompare(due(b))), ...pick('done', (a, b) => due(a).localeCompare(due(b)))];
   const rems = key === 'daily' ? S.reminders.filter(r => !r.done && r.date && r.date <= C.today) : [];
-  const n = todo.length + rems.length, inOrder = items.length - todo.filter(open).length;
+  const n = rems.length + items.filter(i => state[i.id] === 'ready').length;
   return `<section class="col glass">
-    <header class="col-head"><h2>${label}</h2><span class="count ${n ? '' : 'ok'}">${n || '✓'}</span></header>
-    <div class="col-list">${rems.map(remRow).join('')}${todo.map(i => row(i, { home: true })).join('')}${n ? '' : '<p class="all-set">All set</p>'}</div>
-    ${items.length ? `<p class="col-foot">${inOrder} of ${items.length} in order</p>` : ''}</section>`;
+    <header class="col-head"><h2>${label}</h2><span class="count ${n ? '' : 'ok'}">${n ? `${n} to do` : items.every(i => state[i.id] === 'done') ? '✓ All done' : 'Nothing due'}</span></header>
+    <div class="col-list">${rems.map(remRow).join('')}${list.map(i => row(i, { home: state[i.id] })).join('')}</div></section>`;
 }
 
 const SHORT = { kitchen: 'Kitchen', living: 'Living', bathroom: 'Bath', gym: 'Gym', garage: 'Garage' };
@@ -164,20 +166,27 @@ function subLine(it, s) {
   parts.push(minsText(it.mins));
   return parts.join(' · ');
 }
-function homeLine(it, s) {
-  const room = s.label || SHORT[it.section] || SECTION_NAME[it.section];
+const fmtShortDay = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }), fmtWkday = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short' });
+function shortDay(k) { // "today", "tomorrow", "Fri" within a week, else "Dec 15"
+  const d = L.diffDays(C.today, k), t = Date.parse(k + 'T12:00:00Z');
+  return d === 0 ? 'today' : d === 1 ? 'tomorrow' : d > 1 && d < 7 ? fmtWkday.format(t) : fmtShortDay.format(t);
+}
+function homeLine(it, s, state) {
+  const room = SHORT[it.section] || SECTION_NAME[it.section], when = s.dueDay ? shortDay(s.dueDay) : '';
+  if (state === 'done') return `<span class="st done">Done</span> · ${room}${when ? ` · again ${when}` : ''}`;
+  if (state === 'later') return `<span class="st later">Not yet</span> · ${room} · ${s.label ? s.label.replace('Log the odometer to start', 'log odometer') : s.learning ? 'learning' : when ? when : 'later'}`;
   const alert = s.flagged ? 'Needs it' : s.daysLeft < 0 ? `Overdue ${-s.daysLeft}d` : '';
-  return alert ? `<em class="red">${alert}</em> · ${room}` : `${s.stage === 'fold' ? 'Fold next · ' : ''}${room} · ${minsText(it.mins)}`;
+  return `<span class="st ready ${alert ? 'red' : ''}">${alert || (s.stage === 'fold' ? 'Fold next' : 'Ready')}</span> · ${room} · ${minsText(it.mins)}`;
 }
 function row(it, { compact, home } = {}) {
   const s = C.st[it.id], by = s.complete && s.lastReset?.by && s.lastReset.by !== it.owner ? `<span class="tag">done by ${esc(name(s.lastReset.by))}</span>` : '';
   const auto = s.complete && s.lastReset?.action === 'autopaid' ? '<span class="tag">autopaid</span>' : '';
-  const editing = S.edit && !compact;
-  return `<div class="row glass ${s.complete ? 'is-done' : ''} ${s.pulse ? 'pulse-' + s.pulse : ''} ${S.justDone === it.id ? 'pop' : ''}">
+  const editing = S.edit && !compact && !home, done = home ? home === 'done' : s.complete;
+  return `<div class="row glass ${done ? 'is-done' : ''} ${home === 'later' ? 'is-later' : ''} ${s.pulse && home !== 'later' ? 'pulse-' + s.pulse : ''} ${S.justDone === it.id ? 'pop' : ''}">
     <button class="row-main" data-act="${editing ? 'edit' : 'tap'}" data-id="${it.id}">
-      <span class="check">${s.complete ? '✓' : ''}</span>
+      <span class="check">${done ? '✓' : ''}</span>
       <span class="pri p${s.pri}">${s.pri}</span>
-      <span class="row-text"><b>${esc(it.name)}</b><small>${home ? homeLine(it, s) : subLine(it, s)}</small></span>
+      <span class="row-text"><b>${esc(it.name)}</b><small>${home ? homeLine(it, s, home) : subLine(it, s)}</small></span>
       ${s.flagged ? '<span class="flag" aria-label="Needs it">⚑</span>' : ''}${by}${auto}
       <span class="who-dot" style="--pc:${color(it.owner)}">${esc(name(it.owner)[0])}</span>
     </button>
@@ -521,7 +530,7 @@ async function act(id, action, { extra = {}, el } = {}) {
 function tap(id, el) {
   const it = C.ctx.items[id], s = C.st[id];
   if (!it) return;
-  if (s.complete || (it.freq.t === 'weeklist' && s.meter === 0)) return openMenu(id); // already handled: offer the other actions
+  if (s.complete || L.homeState(it, s) === 'done') return openMenu(id); // already handled: offer the other actions
   act(id, it.basket && s.stage !== 'fold' ? 'wash' : 'done', { el });
 }
 
