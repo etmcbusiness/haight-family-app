@@ -37,10 +37,10 @@ Everything lives only on this iPad. Back up every week or so (the dashboard remi
 Edit the files, then from this folder (Git Bash or Terminal):
 
 ```
-./deploy.sh "What changed"
+./deploy.sh "What changed" "Short note for the iPad"
 ```
 
-It runs the tests, stamps a new `version.json`, commits and pushes. GitHub Pages publishes the `main` branch about a minute later. (If you push without the script, the site still updates, but the iPad only picks it up when the app is next reopened, because `version.json` did not change.) To get it right away, **pull down from the top of the screen** and let go when it says *Let go to update*. Otherwise the iPad checks `version.json` every 10 minutes and reloads itself the next time the screen is dimmed (never in the middle of a tap).
+It runs the tests, stamps a new `version.json` (with the note, which the iPad shows as *✨ Updated · …* after it updates and under Settings → version), commits and pushes. GitHub Pages publishes the `main` branch about a minute later. (If you push without the script, the site still updates, but the iPad only picks it up when the app is next reopened, because `version.json` did not change.) To get it right away, **pull down from the top of the screen** and let go when it says *Let go to update*. Otherwise the iPad checks `version.json` every 10 minutes and reloads itself the next time the screen is dimmed (never in the middle of a tap).
 
 To try it on a computer first: run any static server in this folder (for example `npx serve .`) and open it in a browser. Add `?now=2027-06-01T15:00:00Z` to the address to run the app at a fake date and time.
 

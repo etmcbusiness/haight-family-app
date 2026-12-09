@@ -385,7 +385,7 @@ VIEWS.settings = () => {
     <section class="glass card"><h2>Coming later</h2><p class="hint">📅 Google Calendar connection · 💸 EveryDollar sync (not possible yet: EveryDollar has no public API)</p></section>
     <section class="glass card"><h2>Start over</h2><p class="hint">Puts back the preloaded chores and deletes everything else (plants, photos, bills, lists, history).</p>
       <button class="back-link admin-danger" data-act="reset">Reset to preloaded defaults</button></section>
-    <p class="version">The Haight Family · version ${esc(S.version || 'dev')} · data schema ${s.schemaVersion}</p></div></div>`;
+    <p class="version">The Haight Family · version ${esc(S.version || 'dev')} · data schema ${s.schemaVersion}${S.note ? `<br>Latest change: ${esc(S.note)}` : ''}</p></div></div>`;
 };
 
 // ---------- form bits ----------
@@ -896,7 +896,8 @@ function burnShift() {
 }
 
 // ---------- updates, wake lock ----------
-async function fetchVersion() { try { return (await (await fetch('version.json', { cache: 'no-store' })).json()).version; } catch { return null; } }
+async function fetchInfo() { try { return await (await fetch('version.json', { cache: 'no-store' })).json(); } catch { return {}; } }
+const fetchVersion = async () => (await fetchInfo()).version ?? null;
 async function applyUpdate() {
   try { await Promise.all((await caches.keys()).map(k => caches.delete(k))); } catch { /* reload anyway */ }
   location.reload();
@@ -996,7 +997,13 @@ function wire() {
   const pullEnd = () => {
     if (!pull) return;
     const go = pull.d >= PULL_AT; pull = null;
-    if (go) { pullEl.textContent = 'Updating…'; pullShow(PULL_AT); applyUpdate(); } else pullShow(0);
+    if (!go) return pullShow(0);
+    pullEl.textContent = 'Checking…'; pullShow(PULL_AT);
+    fetchVersion().then(v => {
+      if (v && v !== S.version) { pullEl.textContent = 'Updating…'; return applyUpdate(); }
+      pullEl.textContent = v ? '✓ Already up to date' : 'Offline, try again later'; // never clear the offline copy without a connection
+      setTimeout(() => pullShow(0), 1600);
+    });
   };
   document.addEventListener('touchend', pullEnd);
   document.addEventListener('touchcancel', pullEnd);
@@ -1011,7 +1018,10 @@ async function start() {
   await DB.open();
   await load();
   navigator.storage?.persist?.();
-  S.version = await fetchVersion();
+  const info = await fetchInfo();
+  S.version = info.version ?? null; S.note = info.note ?? '';
+  let seen = null; try { seen = localStorage.getItem('hf-version'); if (S.version) localStorage.setItem('hf-version', S.version); } catch { /* private mode */ }
+  if (seen && S.version && seen !== S.version) setTimeout(() => toast({ text: `<b>✨ Updated</b>${S.note ? ' · ' + esc(S.note) : ''}`, ms: 10000 }), 800);
   await runAutopay();
   wire();
   render();
