@@ -1,7 +1,7 @@
 // IndexedDB: one object store per kind of record, all keyed by `id`.
 import { PETERS_CAR } from './seed.js';
 export const STORES = ['items', 'completions', 'plants', 'photos', 'cars', 'groceries', 'events', 'schedules', 'reminders', 'kv'];
-export const SCHEMA = 7;
+export const SCHEMA = 8;
 // Data migrations by target schemaVersion, run on load and on backup import: { 2: data => { ... } }
 const MIGRATIONS = {
   // 2: the garage's "resets every Monday" checklist becomes ordinary weekly tasks (due a week after last done)
@@ -29,6 +29,8 @@ const MIGRATIONS = {
       } else if (c.style === 'jeep') c.name = c.nick = "Kiyara's Jeep";
     }
   },
+  // 8: kitchen dishes and counters are 5 minutes each
+  8: data => { for (const it of data.items || []) if (['Clear the sink & load dishwasher', 'Wipe counters & stove'].includes(it.name)) it.mins = [5]; },
 };
 
 let db;
