@@ -982,6 +982,7 @@ const FORMS = {
     for (const nm of names) await upsert('groceries', { id: uid(), tab: fd.get('tab') || S.tab, name: nm, usual: null, onList: true, inCart: false, needBy: null });
     chime();
     if (!$('#sheet').hidden) { // quick-add pop-up: keep it open
+      render(); // counts behind the pop-up stay current
       form.querySelector('input[name=name]').value = ''; form.querySelector('input[name=name]').focus();
       const line = $('#added-line'); line.textContent = `✓ Added: ${[...(line.dataset.list ? line.dataset.list.split('|') : []), ...names].join(', ')}`; line.dataset.list = [...(line.dataset.list ? line.dataset.list.split('|') : []), ...names].join('|');
       return;
