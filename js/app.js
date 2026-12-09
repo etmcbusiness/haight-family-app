@@ -138,7 +138,7 @@ function comingUp() {
 }
 const greeting = () => { const h = +fmtHour.format(L.now()); return h < 5 ? 'Good night 🌙' : h < 12 ? 'Good morning ☀️' : h < 17 ? 'Good afternoon 🌤️' : h < 21 ? 'Good evening ✨' : 'Good night 🌙'; };
 // How many To do tasks a home column has (used to celebrate when one is emptied)
-const colReady = key => S.items.filter(i => !i.autopay && L.cadence(i, C.st[i.id]) === key && L.homeState(i, C.st[i.id]) === 'ready').length;
+const colReady = (key, room) => S.items.filter(i => !i.autopay && L.cadence(i, C.st[i.id]) === key && (!room || i.section === room) && L.homeState(i, C.st[i.id]) === 'ready').length;
 // ---------- weather for ZIP 78748 (south Austin), from Open-Meteo: free, no account; only these fixed coordinates are sent ----------
 const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=30.16&longitude=-97.82&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&timezone=America%2FChicago&forecast_days=1';
 const WX_ICON = c => c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 57 ? '🌦️' : c <= 67 ? '🌧️' : c <= 77 ? '🌨️' : c <= 82 ? '🌧️' : c <= 86 ? '🌨️' : '⛈️';
@@ -173,7 +173,7 @@ VIEWS.home = () => {
       <div class="top-right">${nudge}<button class="add-fab" data-act="quick-add" aria-label="Add something">＋ Add</button><button class="icon-btn" data-act="go" data-v="settings" aria-label="Settings">⚙︎</button></div>
     </header>
     <section class="hero-row"><div class="clock"><b>${fmtClock.format(L.now())}</b><span>${fmtLong.format(L.now())}</span>${weatherLine()}${comingUp()}</div>${barHTML()}</section>
-    ${filterBar()}<div class="cadence">${L.CADENCES.map(cadenceCol).join('')}</div>
+    ${filterBar()}<div class="cadence" style="--cols:${L.CADENCES.map(([k]) => `minmax(215px, ${(0.85 + 0.55 * Math.min(colReady(k, S.filter), 8) / 8).toFixed(2)}fr)`).join(' ')}">${L.CADENCES.map(cadenceCol).join('')}</div>
   </div>`;
 };
 
@@ -221,7 +221,8 @@ function dockBtn(id, on) {
   if (id === 'reminders') { const r = S.reminders.filter(r => !r.done && r.date && r.date <= C.today); n = r.length; hot = r.some(x => x.date < C.today); }
   if (id === 'calendar') n = 0;
   if (id === 'notes') n = openNotes().filter(x => !x.seen).length;
-  return `<button class="dock-btn ${on ? 'on' : ''}" ${id === 'budget' ? 'data-act="everydollar"' : FILTER_ROOMS.includes(id) ? `data-act="filter" data-s="${id}"` : `data-act="go" data-v="section" data-s="${id}"`}>
+  const has = n && !['calendar', 'budget'].includes(id);
+  return `<button class="dock-btn ${on ? 'on' : ''} ${has ? 'has' : FILTER_ROOMS.includes(id) ? 'quiet' : ''}" ${id === 'budget' ? 'data-act="everydollar"' : FILTER_ROOMS.includes(id) ? `data-act="filter" data-s="${id}"` : `data-act="go" data-v="section" data-s="${id}"`}>
     <span class="dock-art">${art()}</span><span class="dock-name">${SHORT[id] || SECTION_NAME[id]}</span>${n ? `<i class="dot ${hot ? 'hot' : ''}">${n}</i>` : ''}</button>`;
 }
 
