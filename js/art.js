@@ -144,17 +144,15 @@ export const reminders = () => svg(`
   <g class="swing"><path d="M60 14v6" ${L}/><path d="M42 60V44q0-18 18-18t18 18v16l6 8H36z" fill="var(--p2)" ${L}/><circle cx="60" cy="72" r="5" fill="var(--p1)" ${L} stroke-width="2"/></g>
   ${sparkle(92, 28, 5, 0)}${sparkle(28, 34, 4, 1.4)}`);
 
-export const flamingo = (cls = '') => `<svg class="flamingo ${cls}" viewBox="0 0 64 64" aria-hidden="true">
-  <path d="M28 6c-6 0-8 7-4 12 3 4 4 8-2 14" fill="none" stroke="var(--p1)" stroke-width="4" stroke-linecap="round"/>
-  <path d="M27 6q5-1 6 4l-3 2" fill="var(--ink)"/><circle cx="28" cy="7.5" r="1" fill="#fff"/>
-  <path d="M20 32q8-6 20-2 10 4 6 12-8 6-20 2-8-4-6-12z" fill="var(--p1)"/>
-  <path d="M30 34q8 0 12 6" fill="none" stroke="#fff" stroke-width="2" opacity=".7" stroke-linecap="round"/>
-  <path d="M33 46v16M33 52l-6 4" stroke="var(--p1)" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+// The app mark: Peter's and Kiara's pillars joined by the shared split bar (icons/icon.svg is the same drawing).
+export const mark = (cls = '') => `<svg class="mark ${cls}" viewBox="0 0 64 64" aria-hidden="true">
+  <rect x="12" y="6" width="12" height="52" rx="6" fill="var(--peter)"/><rect x="40" y="6" width="12" height="52" rx="6" fill="var(--kiara)"/>
+  <g stroke="var(--mark-cut)" stroke-width="3" paint-order="stroke"><path d="M10 24h21v14H10a7 7 0 0 1 0-14z" fill="var(--peter)"/><path d="M33 24h21a7 7 0 0 1 0 14H33z" fill="var(--kiara)"/></g></svg>`;
 
 export const ring = (done, total, size = 44) => {
   const r = 18, c = 2 * Math.PI * r, f = total ? done / total : 0;
   return `<svg class="ring" viewBox="0 0 44 44" width="${size}" height="${size}" aria-hidden="true"><circle cx="22" cy="22" r="${r}" fill="none" stroke="var(--p3)" stroke-width="5"/>
-    <circle cx="22" cy="22" r="${r}" fill="none" stroke="var(--p1)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c * f} ${c}" transform="rotate(-90 22 22)"/>
+    ${f ? `<circle cx="22" cy="22" r="${r}" fill="none" stroke="var(--p1)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${c * f} ${c}" transform="rotate(-90 22 22)"/>` : ''}
     <text x="22" y="26" text-anchor="middle" font-size="11" font-weight="800" fill="var(--ink)">${done}/${total}</text></svg>`;
 };
 

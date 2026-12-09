@@ -80,7 +80,11 @@ node --test tests/logic.test.mjs
 - **Monthly** means the same date next month (Jan 31 → Feb 28).
 - **Top Priorities** shows up to 6: overdue/flagged first, then by priority, with reminders due today after the P1s.
 - **Streaks** count days the bar was at 100% when the day ended (or is at 100% now, for today).
-- **Dim:** 70% dark overlay with a blur over the app, big clock, date, the bar and red dots for urgent (P1/P2, overdue or flagged) items. The dim content shifts up to ±20px every 3 minutes.
+- **Chaos & Order** is the name of the shared bar (it was "Home Health"): the % of today's weighted chores that are in order, Peter's half on the left and Kiara's on the right. Tap a half to open that person's page.
+- **Home screen** is kept quiet: clock, Chaos & Order, Up next (6 most important) and the rooms. A room only shows a label when something needs doing; its picture stays still on the home screen and moves on the room's own page.
+- **Moving background:** slow drifting colour clouds and two waves (like Roku's). Colours and speed are the `--bg-*`, `--wave-*` and `--bg-speed` tokens at the top of `styles.css`.
+- **Dim (screen saver):** the app hides and the same background turns dark plum behind the clock, the date, the Chaos & Order bar and red dots for urgent (P1/P2, overdue or flagged) items. The dim content shifts up to ±20px every 3 minutes. The status bar is see-through, so dim mode is dark edge to edge.
+- **Logo:** an H made of two pillars (Peter's and Kiara's colours) joined by the shared split bar.
 - **Colors:** Peter `#F2547F` (rose), Kiara `#D96FD0` (orchid pink) — both editable in Settings.
 - **Font:** Nunito from Google Fonts; it's cached for offline use after the first load.
 - **Plant photo date stamp** is an overlay label on the photo, not burned into the image.

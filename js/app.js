@@ -81,6 +81,7 @@ const maxPulse = list => list.reduce((m, it) => { const p = C.st[it.id].pulse; r
 // ---------- render ----------
 function render() {
   derive();
+  for (const p of ['peter', 'kiara']) document.documentElement.style.setProperty('--' + p, color(p));
   const y = scrollY;
   $('#view').innerHTML = (VIEWS[S.view.name] || VIEWS.home)();
   scrollTo(0, y);
@@ -97,39 +98,28 @@ function barHTML(compact) {
   const b = C.bar, half = p => `<span class="half ${p}">
       <i class="fill" style="width:${pct(S.shown[p] ?? b[p].pct)};--pc:${color(p)}" data-w="${pct(b[p].pct)}"></i></span>`;
   const streak = L.streak(S.history.days, 'home', C.today);
+  const who = p => `<span style="--pc:${color(p)}"><i></i>${esc(name(p))} <b>${pct(b[p].pct)}</b>${compact ? '' : ` · ${b[p].left ? `~${b[p].mins} min left` : 'all done ✓'}`}</span>`;
   return `<div class="hero glass ${compact ? 'compact' : ''}">
-    <div class="hero-labels"><span style="color:${color('peter')}">${esc(name('peter'))} ${pct(b.peter.pct)}</span>
-      <b>Home Health ${pct(b.home)}${streak ? ` <span class="streak">🔥 ${streak}-day streak</span>` : ''}</b>
-      <span style="color:${color('kiara')}">${esc(name('kiara'))} ${pct(b.kiara.pct)}</span></div>
+    <div class="hero-labels"><b>Chaos &amp; Order</b><span class="hero-pct">${pct(b.home)} <small>in order</small></span>${streak ? `<span class="streak">🔥 ${streak}-day streak</span>` : ''}</div>
     <div class="track">${half('peter')}<span class="mid-mark"></span>${half('kiara')}</div>
+    <div class="hero-who">${who('peter')}${who('kiara')}</div>
     ${['peter', 'kiara'].map(p => `<button class="hit ${p}" data-act="person" data-p="${p}" aria-label="Open ${esc(name(p))}'s dashboard"></button>`).join('')}</div>`;
 }
 
 const VIEWS = {};
 VIEWS.home = () => {
   const backupDays = S.settings.lastBackup ? Math.floor((L.now() - S.settings.lastBackup) / 864e5) : null;
-  const nudge = backupDays == null || backupDays > 7 ? `<button class="nudge" data-act="go" data-v="settings">💾 ${backupDays == null ? 'No backup yet' : `Last backup ${backupDays} days ago`} — tap to back up</button>` : '';
+  const nudge = backupDays == null || backupDays > 7 ? `<button class="nudge" data-act="go" data-v="settings"><i></i>Backup due</button>` : '';
   return `<div class="home">
     <header class="top">
-      <div class="brand">${Art.flamingo()}<div><h1>The Haight Family</h1></div></div>
-      <div class="clock"><b>${fmtClock.format(L.now())}</b><span>${fmtLong.format(L.now())}</span></div>
+      <div class="brand">${Art.mark()}<h1>The Haight Family</h1></div>
       <div class="top-right">${nudge}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Settings">⚙︎</button></div>
     </header>
-    ${barHTML()}
-    <div class="mid">${personBtn('peter')}${priorities()}${personBtn('kiara')}</div>
+    <section class="hero-row"><div class="clock"><b>${fmtClock.format(L.now())}</b><span>${fmtLong.format(L.now())}</span></div>${barHTML()}</section>
+    ${priorities()}
     <div class="tiles">${SECTIONS.map(([id]) => tile(id)).join('')}</div>
-    <footer class="updates glass"><b>App updates needed</b><span>📅 Connect Google Calendar — coming soon</span><span>💸 EveryDollar sync — not available yet (no public API)</span></footer>
   </div>`;
 };
-
-function personBtn(p) {
-  const b = C.bar[p], streak = L.streak(S.history.days, p, C.today);
-  return `<button class="person glass" data-act="person" data-p="${p}" style="--pc:${color(p)}">
-    <span class="avatar">${esc(name(p)[0])}</span><b class="pname">${esc(name(p))}</b>
-    <span class="ppct">${pct(b.pct)} <small>done today</small></span>
-    <span class="pmins">${b.left ? `~${b.mins} min left today` : 'All done today ✨'}</span>
-    ${streak ? `<span class="streak">🔥 ${streak} days</span>` : ''}</button>`;
-}
 
 function priorities() {
   const key = it => { const s = C.st[it.id]; return [(s.daysLeft < 0 || s.flagged) ? 0 : 1, s.pri, s.daysLeft ?? 0]; };
@@ -137,8 +127,8 @@ function priorities() {
   const items = S.items.filter(open).sort(cmp);
   const rems = S.reminders.filter(r => !r.done && r.date && r.date <= C.today);
   const rows = [...items.filter(i => C.st[i.id].pri === 1).map(i => row(i, { compact: true })), ...rems.map(remRow), ...items.filter(i => C.st[i.id].pri !== 1).map(i => row(i, { compact: true }))].slice(0, 6);
-  return `<section class="prio glass"><h2>Top priorities today</h2>
-    ${rows.length ? `<div class="prio-list">${rows.join('')}</div>` : '<p class="empty">Nothing urgent — the house is in good shape ✨</p>'}</section>`;
+  return `<section class="prio glass"><h2>Up next</h2>
+    ${rows.length ? `<div class="prio-list">${rows.join('')}</div>` : '<p class="empty">Nothing urgent. The house is in order ✨</p>'}</section>`;
 }
 
 function tile(id) {
@@ -149,7 +139,7 @@ function tile(id) {
     const due = todo.map(i => i.name), learning = items.every(i => C.st[i.id].learning || i.freq.t !== 'learn');
     const full = Math.max(...items.map(i => C.st[i.id].meter), 0);
     art = () => Art.basket(full, 'var(--p2)', 'tile');
-    line = due.length ? `${due.slice(0, 2).join(' & ')} might need doing` : items.some(i => C.st[i.id].stage) ? 'In the wash' : learning && items.some(i => C.st[i.id].learning) ? 'Learning your rhythm…' : 'Baskets are fine';
+    line = due.length ? `${due.slice(0, 2).join(' & ')} might need doing` : items.some(i => C.st[i.id].stage) ? 'In the wash' : learning && items.some(i => C.st[i.id].learning) ? '' : '';
   } else if (id === 'kitchen') {
     const sink = items.find(i => i.name.startsWith('Clear the sink'));
     const h = +fmtHour.format(L.now()), level = !sink || C.st[sink.id].complete ? 0 : Math.max(0.1, Math.min(1, (h - 6) / 14));
@@ -157,43 +147,34 @@ function tile(id) {
   } else if (id === 'garage') {
     const done = items.filter(i => C.st[i.id].meter === 0).length;
     extra = `<span class="tile-ring">${Art.ring(done, items.length, 40)}</span>`;
-    line = `${done}/${items.length} this week`;
   } else if (id === 'car') {
     const car = S.cars[0];
     art = () => car ? Art.car(car.style, car.body, car.trim) : Art.car();
     const due = todo[0];
-    line = !S.cars.length ? 'Add a car' : S.cars.some(c => !c.odo.length) ? 'Log the odometer' : due ? `${due.name} due` : nextCarLine();
+    line = due ? `${due.name} due` : '';
   } else if (id === 'plants') {
     const water = items.filter(i => i.kind === 'water');
     art = () => Art.plant(water.length ? 1 - Math.max(...water.map(i => C.st[i.id].meter)) : 0.8);
-    line = !S.plants.length ? 'Add your first plant' : todo.length ? `${todo.length} need${todo.length > 1 ? '' : 's'} care` : 'All watered 💧';
+    line = todo.length ? `${todo.length} need${todo.length > 1 ? '' : 's'} care` : '';
   } else if (id === 'groceries') {
     const list = S.groceries.filter(g => g.onList && !g.inCart), nb = list.map(g => g.needBy).filter(Boolean).sort()[0];
     if (list.some(g => g.needBy && L.diffDays(C.today, g.needBy) <= 2)) pulse = 1;
-    line = list.length ? `${list.length} on the list${nb ? ` · need by ${relDay(nb)}` : ''}` : 'List is empty';
+    line = list.length ? `${list.length} on the list${nb ? ` · need by ${relDay(nb)}` : ''}` : '';
   } else if (id === 'budget') {
     const bills = items.filter(i => i.bill), due = todo;
-    line = !bills.length ? 'Add a bill' : due.length ? `${due.length} bill${due.length > 1 ? 's' : ''} due · ${money(due.reduce((a, i) => a + (+i.amount || 0), 0))}` : 'Bills are handled ✓';
+    line = due.length ? `${due.length} bill${due.length > 1 ? 's' : ''} due · ${money(due.reduce((a, i) => a + (+i.amount || 0), 0))}` : '';
   } else if (id === 'calendar') {
     const first = dayEntries(C.today)[0];
-    line = first ? `Today: ${first.text}` : 'Nothing on today';
+    line = first ? `Today: ${first.text}` : '';
   } else if (id === 'reminders') {
     const open = S.reminders.filter(r => !r.done), today = open.filter(r => r.date && r.date <= C.today);
     if (today.some(r => r.date < C.today)) pulse = 2;
-    line = today.length ? `${today.length} due today` : open.length ? `${open.length} open` : 'No reminders';
+    line = today.length ? `${today.length} due today` : '';
   }
-  if (!line) {
-    const counting = items.filter(i => C.st[i.id].counts);
-    line = todo.length ? `${todo.length} to do${todo.some(i => C.st[i.id].flagged) ? ' · ⚑' : ''}` : counting.length ? 'All done today ✓' : 'All good';
-  }
+  if (!line && todo.length && id !== 'garage') line = `${todo.length} to do`;
   const flagged = items.some(i => C.st[i.id].flagged);
   return `<button class="tile glass ${pulse ? 'pulse-' + pulse : ''}" data-act="go" data-v="section" data-s="${id}">
-    <span class="tile-art">${art()}${extra}</span><b>${SECTION_NAME[id]}</b><span class="line">${esc(line)}</span>${flagged ? '<span class="flag">⚑</span>' : ''}</button>`;
-}
-function nextCarLine() {
-  const next = S.items.filter(i => i.section === 'car' && C.st[i.id].dueDay).sort((a, b) => C.st[a.id].dueDay.localeCompare(C.st[b.id].dueDay))[0];
-  const oil = S.items.find(i => i.section === 'car' && i.freq.t === 'miles' && C.st[i.id].label);
-  return oil ? `${oil.name}: ${C.st[oil.id].label}` : next ? `${next.name} ${relDay(C.st[next.id].dueDay)}` : 'All good';
+    <span class="tile-art">${art()}${extra}</span><b>${SECTION_NAME[id]}</b>${line ? `<span class="line ${pulse ? 'hot' : ''}">${flagged ? '⚑ ' : ''}${esc(line)}</span>` : ''}</button>`;
 }
 
 // ---------- rows ----------
@@ -420,6 +401,7 @@ VIEWS.settings = () => {
       <div class="four-col">${[1, 2, 3, 4].map(n => `<label class="field">${n} · ${QUAD[n]}<input type="number" min="0" max="50" data-set="w:${n}" value="${s.weights[n]}" inputmode="numeric"></label>`).join('')}</div></section>
     <section class="glass card"><h2>Backup</h2><p class="hint">Last backup: <b>${last}</b>. Everything lives only on this iPad — export a backup now and then (AirDrop or save it to Files).</p>
       <div class="two-btns"><button class="etm-btn" data-act="export">Export backup</button><label class="back-link">Import backup<input type="file" accept="application/json,.json" data-import hidden></label></div></section>
+    <section class="glass card"><h2>Coming later</h2><p class="hint">📅 Google Calendar connection · 💸 EveryDollar sync (not possible yet: EveryDollar has no public API)</p></section>
     <section class="glass card"><h2>Start over</h2><p class="hint">Puts back the preloaded chores and deletes everything else (plants, photos, bills, lists, history).</p>
       <button class="back-link admin-danger" data-act="reset">Reset to preloaded defaults</button></section>
     <p class="version">The Haight Family · version ${esc(S.version || 'dev')} · data schema ${s.schemaVersion}</p></div></div>`;
@@ -645,7 +627,7 @@ function confetti(n, colors) {
 function banner(html, big) {
   const b = document.createElement('div');
   b.className = 'banner' + (big ? ' big' : '');
-  b.innerHTML = (big ? Art.flamingo('dance') : '') + `<b>${html}</b>`;
+  b.innerHTML = (big ? Art.mark('dance') : '') + `<b>${html}</b>`;
   document.body.append(b);
   setTimeout(() => b.remove(), big ? 4200 : 2800);
 }
@@ -654,7 +636,7 @@ function celebrate(b0, b1) {
   if (b0.home < 0.9999 && b1.home >= 0.9999) {
     confetti(140, ['#FF8FB1', '#FFC2D4', '#fff', color('peter'), color('kiara'), '#FFD77A']);
     const n = L.streak(S.history.days, 'home', C.today);
-    banner([3, 7, 14, 30].includes(n) ? `${n}-day streak! The whole home is at 100% 🦩` : 'The whole home is at 100%! 🦩', true);
+    banner([3, 7, 14, 30].includes(n) ? `${n}-day streak! The whole home is in order ✨` : 'The whole home is in order! ✨', true);
   }
 }
 
@@ -894,7 +876,7 @@ function renderDim() {
   $('#dim').style.setProperty('--dim', S.settings.dimLevel);
   $('#dim .dim-inner').innerHTML = `<div class="dim-clock">${fmtClock.format(L.now())}</div><div class="dim-date">${fmtLong.format(L.now())}</div>
     <div class="dim-bar"><i style="width:${pct(b.peter.pct / 2)};background:${color('peter')}"></i><i style="width:${pct(b.kiara.pct / 2)};background:${color('kiara')};margin-left:auto"></i></div>
-    <div class="dim-pct">Home ${pct(b.home)}</div>
+    <div class="dim-pct">Chaos &amp; Order · ${pct(b.home)} in order</div>
     <div class="dim-alerts">${urgent.map(i => `<span class="pulse-${C.st[i.id].pri}"><i></i>${esc(i.name)}</span>`).join('')}</div>`;
 }
 let dimTimer;
@@ -902,11 +884,12 @@ function wake() { clearTimeout(dimTimer); dimTimer = setTimeout(dim, S.settings.
 function dim() {
   if (busy() && document.activeElement?.matches('input,textarea')) return wake(); // never dim mid-typing
   closeSheet(); $('#modal').hidden = true; S.toast = null; renderToast();
-  S.dimmed = true; document.body.classList.add('dimmed'); $('#dim').hidden = false;
+  S.dimmed = true; document.body.classList.add('dimmed'); $('#dim').hidden = false; themeColor();
   S.view = { name: 'home' }; S.edit = false; render(); scrollTo(0, 0);
   if (S.updateReady) applyUpdate();
 }
-function undim() { S.dimmed = false; document.body.classList.remove('dimmed'); $('#dim').hidden = true; wake(); }
+function undim() { S.dimmed = false; document.body.classList.remove('dimmed'); $('#dim').hidden = true; themeColor(); wake(); }
+const themeColor = () => { $('meta[name=theme-color]').content = S.dimmed ? '#12070F' : '#FFE9F0'; };
 function burnShift() {
   const el = $('#dim .dim-inner');
   if (el) el.style.transform = S.settings.burnIn ? `translate(${Math.round((Math.random() - 0.5) * 40)}px,${Math.round((Math.random() - 0.5) * 30)}px)` : '';
