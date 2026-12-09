@@ -115,7 +115,7 @@ function barHTML(compact) {
 const fmt12 = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
 function upcoming(n = 2) {
   const end = L.addDays(C.today, 14), out = [];
-  for (const e of S.events) if (e.date >= C.today && e.date <= end) out.push({ day: e.date, time: e.time || '', text: e.title, person: e.person, act: 'go', v: 'calendar' });
+  for (let k = C.today; k <= end; k = L.addDays(k, 1)) for (const e of S.events) if (eventOn(e, k)) out.push({ day: k, time: e.time || '', text: (e.yearly ? '🎂 ' : '') + e.title, person: e.person, act: 'go', v: 'calendar' });
   for (const r of S.reminders) if (!r.done && r.date && r.date >= C.today && r.date <= end) out.push({ day: r.date, time: r.time || '', text: r.text, person: r.person, act: 'go', v: 'reminders' });
   return out.sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time)).slice(0, n);
 }
@@ -380,10 +380,11 @@ BODIES.budget = id => {
     ${addBtn('Add a bill', 'edit-bill')}`;
 };
 
+const eventOn = (e, k) => e.date === k || (e.yearly && k > e.date && e.date.slice(5) === k.slice(5)); // yearly: same month-day each year
 function dayEntries(k) {
   const wd = L.weekday(k), out = [];
   for (const s of S.schedules) if (s.days.includes(wd)) out.push({ time: s.start, person: s.person, text: `${name(s.person)} · ${s.kind} ${s.start}–${s.end}`, sched: s.id });
-  for (const e of S.events) if (e.date === k) out.push({ time: e.time || '', person: e.person, text: `${e.time ? e.time + ' ' : ''}${e.title}`, ev: e.id });
+  for (const e of S.events) if (eventOn(e, k)) out.push({ time: e.time || '', person: e.person, text: `${e.time ? fmt12(e.time) + ' ' : ''}${e.yearly ? '🎂 ' : ''}${e.title}`, ev: e.id });
   return out.sort((a, b) => (a.time || '').localeCompare(b.time || ''));
 }
 BODIES.calendar = () => {
@@ -534,6 +535,7 @@ function eventForm(e) {
     ${field('What', `<input name="title" required value="${esc(e?.title)}" placeholder="e.g. Dinner with the Smiths">`)}
     <div class="two-col">${field('Day', `<input type="date" name="date" required value="${e?.date || C.today}">`)}${field('Time (optional)', `<input type="time" name="time" value="${e?.time || ''}">`)}</div>
     <div class="field">Who${seg('person', [['peter', name('peter')], ['kiara', name('kiara')], ['both', 'Both']], e?.person || 'both')}</div>
+    <label class="toggle"><input type="checkbox" name="yearly" value="1" ${e?.yearly ? 'checked' : ''}><span>🎂 Every year (birthdays, anniversaries)</span></label>
     ${formEnd('delete-event', e?.id)}</form>`;
 }
 function schedForm(s) {
@@ -952,7 +954,7 @@ const FORMS = {
     if (inSheet) toast({ text: `<b>Reminder added</b> · ${esc(text)}`, ms: 3500 });
   },
   async event(fd, form) {
-    await upsert('events', { id: form.dataset.id || uid(), title: fd.get('title').trim(), date: fd.get('date'), time: fd.get('time') || '', person: fd.get('person'), source: 'manual' });
+    await upsert('events', { id: form.dataset.id || uid(), title: fd.get('title').trim(), date: fd.get('date'), time: fd.get('time') || '', person: fd.get('person'), yearly: fd.get('yearly') === '1', source: 'manual' });
     closeSheet(); render();
   },
   async sched(fd, form) {

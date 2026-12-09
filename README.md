@@ -104,7 +104,7 @@ node --test tests/logic.test.mjs
 - **Colors:** Peter `#F2547F` (rose), Kiyara `#D96FD0` (orchid pink) — both editable in Settings.
 - **Font:** Nunito from Google Fonts; it's cached for offline use after the first load.
 - **Plant photo date stamp** is an overlay label on the photo, not burned into the image.
-- **Calendar** shows the next 14 days; work/school schedules repeat on the chosen weekdays.
+- **Calendar** shows the next 14 days: events, dated reminders and the chores that come due each day; work/school schedules repeat on the chosen weekdays, and events marked **🎂 Every year** (birthdays, anniversaries) come back every year.
 - **Budget tile** opens the EveryDollar app directly (never the website); if iPadOS doesn't recognise the app's link, the App Store page opens instead with an **Open** button. Bills this app tracks are edited in **Settings → Bills**.
 - **Time zone** is always America/Chicago, even if the iPad is set to something else.
 - Deleting an item leaves its old history records in the database (harmless, tiny).
