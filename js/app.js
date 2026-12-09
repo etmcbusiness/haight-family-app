@@ -102,7 +102,7 @@ function barHTML(compact) {
   const b = C.bar, half = p => `<span class="half ${p}">
       <i class="fill" style="width:${pct(S.shown[p] ?? b[p].pct)};--pc:${color(p)}" data-w="${pct(b[p].pct)}"></i></span>`;
   const streak = L.streak(S.history.days, 'home', C.today);
-  const split = by => L.CADENCES.filter(([k]) => by[k] || k !== 'beyond').map(([k, l]) => `<span class="nw">${l.replace(' +', '')} <b>${Math.round(by[k])} min</b></span>`).join(' · ');
+  const split = by => L.CADENCES.filter(([k]) => by[k] || k === 'daily').map(([k, l]) => `<span class="nw">${l.replace(' +', '')} <b>${Math.round(by[k])} min</b></span>`).join(' · ');
   const who = p => `<span style="--pc:${color(p)}"><i></i>${esc(name(p))} <b>${pct(b[p].pct)}</b>${compact ? '' : `<small class="hw-split">${b[p].left ? split(b[p].by) : 'All done ✓'}</small>`}</span>`;
   return `<div class="hero glass ${compact ? 'compact' : ''}">
     <div class="hero-labels"><b>Overall Home Organization</b><span class="hero-pct">${pct(b.home)}</span>${streak ? `<span class="streak">🔥 ${streak}-day streak</span>` : ''}</div>
@@ -125,6 +125,9 @@ function comingUp() {
   if (!list.length) return '<button class="soon-line empty" data-act="go" data-v="section" data-s="calendar">＋ Add something to the calendar</button>';
   return list.map(x => `<button class="soon-line" data-act="go" data-v="section" data-s="${x.v}"><i style="background:${x.person === 'peter' || x.person === 'kiara' ? color(x.person) : 'var(--p1)'}"></i><span class="soon-day">${dayWord(x.day)}${x.time ? ' · ' + fmt12(x.time) : ''}</span><span class="soon-text">${esc(x.text)}</span></button>`).join('');
 }
+const greeting = () => { const h = +fmtHour.format(L.now()); return h < 5 ? 'Good night 🌙' : h < 12 ? 'Good morning ☀️' : h < 17 ? 'Good afternoon 🌤️' : h < 21 ? 'Good evening ✨' : 'Good night 🌙'; };
+// How many To do tasks a home column has (used to celebrate when one is emptied)
+const colReady = key => S.items.filter(i => !i.autopay && L.cadence(i, C.st[i.id]) === key && L.homeState(i, C.st[i.id]) === 'ready').length;
 // The newest note, front and centre in the header; tap to open the board.
 function notePill() {
   const n = openNotes()[0];
@@ -570,7 +573,7 @@ const doer = it => (S.view.name === 'person' ? S.view.p : it.owner);
 async function act(id, action, { extra = {}, el } = {}) {
   const it = C.ctx.items[id];
   if (!it) return;
-  const before = C.bar, from = el?.getBoundingClientRect();
+  const before = C.bar, from = el?.getBoundingClientRect(), colBefore = colReady(L.cadence(it, C.st[id]));
   const c = { id: uid(), itemId: id, owner: it.owner, by: doer(it), action, ts: L.now(), day: C.today, ...extra };
   if (it.freq.t === 'miles') c.miles = L.latestMiles(C.ctx.cars[it.carId]);
   if (it.bill) c.amount = +it.amount || 0;
@@ -587,6 +590,7 @@ async function act(id, action, { extra = {}, el } = {}) {
     text: `<b>${words[action]}</b> · ${esc(it.name)}`, comp: action === 'skip' ? null : c,
     undo: async () => { S.completions = S.completions.filter(x => x.id !== c.id); await DB.del('completions', c.id); if (snap.due !== it.due) await upsert('items', snap); },
   });
+  if (L.RESET.has(action)) { const key = L.cadence(it, C.st[id]); if (colBefore > 0 && colReady(key) === 0) { confetti(70, [color('peter'), color('kiara'), '#fff', '#FFD77A']); banner(`${L.CADENCES.find(([k]) => k === key)[1]} list done! 🎉`); } }
   celebrate(before, C.bar);
 }
 function tap(id, el) {
@@ -1014,7 +1018,7 @@ function renderDim() {
   const sky = $('#dim .sky');
   if (!sky.firstChild || sky.dataset.tint !== skyHTML().match(/sky-tint (\w+)/)[1]) { sky.innerHTML = skyHTML(); sky.dataset.tint = sky.querySelector('.sky-tint').classList[1]; }
   else { const n = document.createElement('div'); n.innerHTML = skyHTML(); const o = n.querySelector('.orb'); Object.assign(sky.querySelector('.orb').style, { left: o.style.left, top: o.style.top }); } // glide, don't jump
-  $('#dim .dim-inner').innerHTML = `<div class="dim-clock">${fmtClock.format(L.now())}</div><div class="dim-date">${fmtLong.format(L.now())}</div>
+  $('#dim .dim-inner').innerHTML = `<div class="dim-clock">${fmtClock.format(L.now())}</div><div class="dim-date">${fmtLong.format(L.now())} · ${greeting()}</div>
     ${note || soon.length ? `<div class="dim-row">
       ${note ? `<div class="dim-note" style="--pc:${color(note.from)}"><p>${esc(note.text)}</p><small>— ${esc(name(note.from))}, ${ago(note.ts)}</small></div>` : ''}
       ${soon.length ? `<div class="dim-soon"><b>Coming up</b>${soon.map(x => `<span><i>${dayWord(x.day)}${x.time ? ' ' + fmt12(x.time) : ''}</i> ${esc(x.text)}</span>`).join('')}</div>` : ''}</div>` : ''}
