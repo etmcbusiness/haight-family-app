@@ -65,10 +65,10 @@ node --test tests/logic.test.mjs
 
 ## Defaults I chose
 
-- **First day:** daily items are due today; weekly / monthly items start their clock on the day the app is first opened, so they first come due one interval later (the house starts "in good shape").
+- **First day / new tasks:** a task that has never been done is **To do** right away. Once done, it is crossed out until its next turn (a day, a week, a month… after it was done).
 - **"Who did it?"** — one tap completes and credits the likely person (the dashboard you're on, or the owner on the main screen); the bottom bar lets you switch to the other person for 10 seconds. This keeps it truly one tap.
 - **Long-press** opens the action menu after about half a second.
-- **Learning baskets:** weighted average of the last 5 gaps between washes (most recent counts most). Each "Still good" or skip since the last wash stretches it 15% (up to 5 times). Kept between 1 and 60 days. A wash counts when **Folded & put away** is tapped; **Start wash** only marks the stage.
+- **Learning baskets:** weighted average of the last 5 gaps between washes (most recent counts most). Each "Still good" or skip since the last wash stretches it 15% (up to 5 times). Kept between 1 and 60 days. Until it has learned (2 washes), a basket guesses once a week; a new basket starts as To do. A wash counts when **Folded & put away** is tapped; **Start wash** only marks the stage.
 - **Basket credit:** the bar fills when the basket is folded, not when the wash starts. Minutes left drop to 20 after the wash starts.
 - **Change sheets** follows the Bedding basket's interval (14 days) but keeps its own clock.
 - **Oil change:** at 3,000 miles it shows as due with the gentle (Important) pulse; at 5,000 the fast P1 pulse. **Tire rotation** is due within 500 miles of 10,000. Until a service is logged, miles count from the first odometer reading entered.

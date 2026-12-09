@@ -25,6 +25,9 @@ test('Chicago day boundaries and Monday weeks', () => {
   assert.equal(L.addMonths('2027-07-01', -1), '2027-06-01');
 });
 
+// every non-daily chore done the day before, so only the daily chores are due on Dec 1
+const settled = items => items.filter(i => i.freq.t !== 'daily').map(i => C(i, 'done', '2026-11-30'));
+
 test('daily items roll over at midnight while the app stays open', () => {
   const comps = items => [C(items[0], 'done', '2026-12-07')];
   const a = world('2026-12-07', comps), b = world('2026-12-08', comps);
@@ -35,21 +38,21 @@ test('daily items roll over at midnight while the app stays open', () => {
 });
 
 test('bar weights, Still good counts, Needs it does not, skipped drops out', () => {
-  const w = world('2026-12-01', () => []);
+  const w = world('2026-12-01', settled);
   const peter = w.items.filter(i => i.owner === 'peter' && w.st[i.id].counts).map(i => i.name).sort();
   // day one: Peter's daily items only (kitchen x3 + weights)
   assert.deepEqual(peter, ['Clear the sink & load dishwasher', 'Put weights away', 'Unload dishwasher', 'Wipe counters & stove']);
   const total = 8 + 8 + 3 + 1;
-  const run = acts => { const x = world('2026-12-01', items => acts.map(([n, a, e]) => C(items.find(i => i.name === n), a, '2026-12-01', e))); return L.bar(x.items, x.st); };
+  const run = acts => { const x = world('2026-12-01', items => [...settled(items), ...acts.map(([n, a, e]) => C(items.find(i => i.name === n), a, '2026-12-01', e))]); return L.bar(x.items, x.st); };
   assert.equal(run([['Clear the sink & load dishwasher', 'done']]).peter.pct, 8 / total);
   assert.equal(run([['Unload dishwasher', 'stillGood']]).peter.pct, 8 / total);
   assert.equal(run([['Unload dishwasher', 'needsIt']]).peter.pct, 0);
   const skipped = run([['Clear the sink & load dishwasher', 'skip', { until: '2026-12-03' }]]);
   assert.equal(skipped.peter.pct, 0); // still 0 done, but total shrank:
-  const x = world('2026-12-01', items => [C(items.find(i => i.name === 'Clear the sink & load dishwasher'), 'skip', '2026-12-01', { until: '2026-12-03' }), C(items.find(i => i.name === 'Unload dishwasher'), 'done', '2026-12-01')]);
+  const x = world('2026-12-01', items => [...settled(items), C(items.find(i => i.name === 'Clear the sink & load dishwasher'), 'skip', '2026-12-01', { until: '2026-12-03' }), C(items.find(i => i.name === 'Unload dishwasher'), 'done', '2026-12-01')]);
   assert.equal(L.bar(x.items, x.st).peter.pct, 8 / (total - 8));
   // Peter doing Kiyara's item fills Kiyara's half
-  const k = world('2026-12-01', items => [{ ...C(items.find(i => i.name === 'Pick up / straighten'), 'done', '2026-12-01'), by: 'peter' }]);
+  const k = world('2026-12-01', items => [...settled(items), { ...C(items.find(i => i.name === 'Pick up / straighten'), 'done', '2026-12-01'), by: 'peter' }]);
   const kb = L.bar(k.items, k.st);
   assert.ok(kb.kiara.pct > 0); assert.equal(kb.peter.pct, 0);
   // minutes: range uses midpoint
@@ -58,18 +61,17 @@ test('bar weights, Still good counts, Needs it does not, skipped drops out', () 
 
 test('Bedding basket fills exactly 1/14 per day; garage tasks are plain weekly tasks', () => {
   for (const d of [0, 1, 7, 13, 14]) {
-    const w = world(L.addDays('2026-12-01', d), () => []);
+    const w = world(L.addDays('2026-12-01', d), items => [C(items.find(i => i.name === 'Bedding'), 'done', '2026-12-01')]);
     assert.equal(w.st[w.find('Bedding').id].meter, Math.min(1, d / 14));
   }
-  const w14 = world('2026-12-15', () => []);
+  const w14 = world('2026-12-15', items => [C(items.find(i => i.name === 'Bedding'), 'done', '2026-12-01')]);
   assert.equal(w14.st[w14.find('Bedding').id].due, true);
   // garage: due a week after it was last done, no Monday reset, no Friday pulse
   const g = items => [C(items.find(i => i.name === 'Keep the garage clean and organized'), 'done', '2026-12-09')];
   const garage = (day, n = 'Keep the garage clean and organized') => { const w = world(day, g); return w.st[w.find(n).id]; };
   assert.equal(garage('2026-12-14').due, false); // Monday: still done
   assert.equal(garage('2026-12-16').due, true); // a week after
-  assert.equal(garage('2026-12-06', 'Look for items to remove and minimize').due, false); // never done: not due till a week in
-  assert.equal(garage('2026-12-06', 'Look for items to remove and minimize').pulse, 0); // Sunday, no weekend nag
+  assert.equal(garage('2026-12-02', 'Look for items to remove and minimize').due, true); // never done: to do now
 });
 
 test('migration 2 turns old "resets every Monday" items into weekly tasks', async () => {
@@ -102,8 +104,9 @@ test('month rollover, mileage, registration and inspection', () => {
   w.cars[0].odo.push({ day: '2027-02-01', miles: 105000 });
   assert.equal(L.status(w.find('Oil change'), w.ctx).pri, 1);
   assert.equal(L.status(w.find('Tire rotation'), w.ctx).due, false);
-  const dec = world('2026-12-31', () => []); assert.equal(dec.st[dec.find('Deep clean (dust, under cushions, surfaces)').id].due, false);
-  const jan = world('2027-01-01', () => []);
+  const dc = items => [C(items.find(i => i.name === 'Deep clean (dust, under cushions, surfaces)'), 'done', '2026-12-01')];
+  const dec = world('2026-12-31', dc); assert.equal(dec.st[dec.find('Deep clean (dust, under cushions, surfaces)').id].due, false);
+  const jan = world('2027-01-01', dc);
   assert.equal(jan.st[jan.find('Deep clean (dust, under cushions, surfaces)').id].due, true);
 });
 
@@ -138,11 +141,10 @@ test('home columns: daily / weekly / monthly / beyond by how often', () => {
   assert.equal(c({ t: 'miles', soft: 3000, hard: 5000 }), 'beyond');
 });
 
-test('home states: ready, done (crossed out until due again), later (faded)', () => {
+test('home states: never done = to do; done = crossed out until a week later', () => {
   const it = { id: 'v', freq: { t: 'every', n: 1, unit: 'week' }, created: '2026-12-08', pri: 4, mins: [15] };
   const st = (cs, today) => L.status(it, { today, byItem: { v: cs }, items: { v: it }, cars: {} });
-  assert.equal(L.homeState(it, st([], '2026-12-10')), 'later'); // never done, not due yet
-  assert.equal(L.homeState(it, st([], '2026-12-15')), 'ready'); // a week later
+  assert.equal(L.homeState(it, st([], '2026-12-10')), 'ready'); // never done: to do now
   const done = [{ itemId: 'v', action: 'done', day: '2026-12-10', ts: 1 }];
   assert.equal(L.homeState(it, st(done, '2026-12-10')), 'done'); // done early: crossed out
   assert.equal(L.homeState(it, st(done, '2026-12-14')), 'done'); // stays crossed out

@@ -62,11 +62,11 @@ export function status(item, ctx) {
     if (f.before && ctx.items[f.before]?.due) { // e.g. inspection: one month before the registration date
       dueDay = addMonths(ctx.items[f.before].due, -1);
       if (lastReset && diffDays(addDays(dueDay, -90), lastReset.day) >= 0) dueDay = addMonths(dueDay, 12);
-    } else dueDay = item.due ?? addInterval(base, fr);
+    } else dueDay = item.due ?? (lastReset ? addInterval(lastReset.day, fr) : today); // never done yet: to do now
     const p = periodDays(fr); meter = (p - diffDays(today, dueDay)) / p;
   } else if (f.t === 'learn') {
     learned = learnedDays(cs);
-    if (learned == null) learning = true;
+    if (learned == null) { learning = true; dueDay = lastReset ? addDays(lastReset.day, 7) : today; } // guess weekly until it learns
     else { meter = diffDays(base, today) / learned; dueDay = addDays(base, Math.round(learned)); }
   } else if (f.t === 'miles') {
     const car = ctx.cars[item.carId], odo = latestMiles(car);
