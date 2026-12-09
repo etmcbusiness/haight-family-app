@@ -209,7 +209,7 @@ function homeLine(it, s, state) { // two words only: "To do" or "Done"; tasks no
   const room = (it.carId && S.cars.find(c => c.id === it.carId)?.nick) || SHORT[it.section] || SECTION_NAME[it.section], when = s.dueDay ? shortDay(s.dueDay) : '';
   if (s.skippedUntil) return `<span class="st later">Skipped until ${shortDay(s.skippedUntil)}</span> · ${room}`;
   if (state === 'done') return `<span class="st done">Done</span> · ${room}${when ? ` · again ${when}` : ''}`;
-  if (state === 'later') return `${s.label ? s.label.replace('Log the odometer to start', 'Log odometer').replace('Set the registration date', 'Set the date') : s.learning ? 'Learning' : when ? 'Due ' + when : 'Later'} · ${room}`;
+  if (state === 'later') return `${s.label ? s.label.replace('Log the odometer to start', 'Log odometer').replace('Set the registration date', 'Set the date') : s.learning ? 'Learning' : when ? 'Due ' + when : it.freq.t === 'trip' ? 'When the list needs a trip' : 'Later'} · ${room}`;
   const late = s.flagged ? 'Needs it' : s.daysLeft < 0 ? `${-s.daysLeft}d late` : '';
   const step = it.basket ? (s.stage === 'fold' ? 'Fold &amp; put away · ' : 'Load · ') : '';
   return `<span class="st ready ${s.flagged || s.daysLeft < 0 ? 'red' : ''}">To do</span>${late ? ` · ${late}` : ''} · ${room} · ${step}${minsText([L.minsLeft(it, s)])}`;
@@ -268,6 +268,9 @@ VIEWS.section = () => {
   return page(SECTION_NAME[id], art, body, { edit: !['calendar', 'notes', 'reminders'].includes(id) });
 };
 const BODIES = {};
+// One list style everywhere: To do / Done rows like the home columns; Edit mode shows the reorder arrows instead.
+const taskList = (items, empty = 'No tasks here yet.') => S.edit ? `<div class="rows">${items.map(i => row(i)).join('')}</div>`
+  : `<section class="col glass room-list"><div class="col-list">${items.map(i => row(i, { home: L.homeState(i, C.st[i.id]) })).join('') || `<p class="empty">${empty}</p>`}</div></section>`;
 function listBody(id) {
   const items = sec(id);
   let top = '';
@@ -276,8 +279,7 @@ function listBody(id) {
     if (t?.pickupDay != null && t.pickupDay !== '') top = `<p class="chip-line">🚛 Collection day: <b>${DOW[t.pickupDay]}</b> (trash is due the day before)</p>`;
   }
   // same look as the home columns (To do / Done); Edit mode keeps the reorder arrows
-  const list = S.edit ? `<div class="rows">${items.map(i => row(i)).join('')}</div>`
-    : `<section class="col glass room-list"><div class="col-list">${items.map(i => row(i, { home: L.homeState(i, C.st[i.id]) })).join('') || '<p class="empty">No tasks here yet.</p>'}</div></section>`;
+  const list = taskList(items);
   return `${top}${list}${addBtn('Add a task', 'add-item', `data-s="${id}"`)}`;
 }
 
@@ -293,7 +295,7 @@ BODIES.laundry = id => {
       <button class="row-more" data-act="menu" data-id="${it.id}" aria-label="More">•••</button>
     </div>`;
   }).join('')}</div>
-  <h2 class="group">Basket items</h2><div class="rows">${items.map(i => row(i)).join('')}</div>`;
+  <h2 class="group">Basket items</h2>${taskList(items)}`;
 };
 
 BODIES.car = () => `<div class="cars">${S.cars.map(car => {
@@ -304,7 +306,7 @@ BODIES.car = () => `<div class="cars">${S.cars.map(car => {
       <div><h2>${esc(car.name)}</h2>${items.length ? `<p class="odo">${odo != null ? `<b>${odo.toLocaleString()}</b> miles · logged ${relDay(lastDay)}` : 'No odometer reading yet'}</p>` : '<p class="odo">No tasks for this car</p>'}
       ${stale ? `<p class="ask">${odo == null ? 'Log the odometer so oil and tire reminders can start.' : "It's been a while — what does the odometer say?"}</p>` : ''}
       <div class="car-btns">${items.length ? `<button class="etm-btn" data-act="odo" data-id="${car.id}">Update odometer</button>` : ''}${S.edit ? `<button class="text-btn" data-act="edit-car" data-id="${car.id}">Edit car</button>` : ''}</div></div></div>
-    ${items.length ? `<h3 class="group">Services</h3>${S.edit ? `<div class="rows">${items.map(i => row(i)).join('')}</div>` : `<div class="col room-list car-list"><div class="col-list">${items.map(i => row(i, { home: L.homeState(i, C.st[i.id]) })).join('')}</div></div>`}` : ''}
+    ${items.length ? `<h3 class="group">Services</h3>${taskList(items).replace('col glass room-list', 'col room-list car-list')}` : ''}
     ${S.edit ? addBtn('Add service', 'add-item', `data-s="car" data-car="${car.id}"`) : ''}
   </section>`;
 }).join('')}</div>` + (S.edit || !S.cars.length ? addBtn('Add a car', 'edit-car') : '');
@@ -355,7 +357,7 @@ BODIES.groceries = () => {
       <span class="check">${g.inCart ? '✓' : ''}</span><span class="row-text"><b>${esc(g.name)}</b><small>${g.needBy ? `Need it by ${relDay(g.needBy)}` : g.usual ? `${g.usual} usual` : 'One-off'}</small></span>${S.edit ? '<span class="flag">✕</span>' : ''}</button></div>`;
   };
   return `<div class="seg tabs" role="radiogroup">${[['groceries', 'Groceries'], ['toiletries', 'Toiletries']].map(([k, n]) => `<button class="seg-btn" role="radio" aria-checked="${tab === k}" data-act="tab" data-t="${k}">${n}</button>`).join('')}</div>
-    <div class="rows">${trip.map(i => row(i)).join('')}</div>
+    ${taskList(trip)}
     <div class="grocery-cols"><div>
       <form class="glass card quick" data-form="quick"><label class="field grow">Quick add<input name="name" placeholder="e.g. ${tab === 'groceries' ? 'Avocados' : 'Shampoo'}" autocomplete="off" enterkeyhint="done"></label>
         <label class="field">Need it by<input type="date" name="needBy" min="${C.today}"></label><button class="etm-btn">Add</button></form>
