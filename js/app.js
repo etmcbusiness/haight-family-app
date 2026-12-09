@@ -171,12 +171,12 @@ function shortDay(k) { // "today", "tomorrow", "Fri" within a week, else "Dec 15
   const d = L.diffDays(C.today, k), t = Date.parse(k + 'T12:00:00Z');
   return d === 0 ? 'today' : d === 1 ? 'tomorrow' : d > 1 && d < 7 ? fmtWkday.format(t) : fmtShortDay.format(t);
 }
-function homeLine(it, s, state) {
+function homeLine(it, s, state) { // two words only: "To do" or "Done"; tasks not due yet just show their date, faded
   const room = SHORT[it.section] || SECTION_NAME[it.section], when = s.dueDay ? shortDay(s.dueDay) : '';
   if (state === 'done') return `<span class="st done">Done</span> · ${room}${when ? ` · again ${when}` : ''}`;
-  if (state === 'later') return `<span class="st later">Not yet</span> · ${room} · ${s.label ? s.label.replace('Log the odometer to start', 'log odometer') : s.learning ? 'learning' : when ? when : 'later'}`;
-  const alert = s.flagged ? 'Needs it' : s.daysLeft < 0 ? `Overdue ${-s.daysLeft}d` : '';
-  return `<span class="st ready ${alert ? 'red' : ''}">${alert || (s.stage === 'fold' ? 'Fold next' : 'Ready')}</span> · ${room} · ${minsText(it.mins)}`;
+  if (state === 'later') return `${s.label ? s.label.replace('Log the odometer to start', 'Log odometer') : s.learning ? 'Learning' : when ? 'Due ' + when : 'Later'} · ${room}`;
+  const late = s.flagged ? 'needs it' : s.daysLeft < 0 ? `${-s.daysLeft}d late` : s.stage === 'fold' ? 'fold next' : '';
+  return `<span class="st ready ${s.flagged || s.daysLeft < 0 ? 'red' : ''}">To do</span>${late ? ` · ${late}` : ''} · ${room} · ${minsText(it.mins)}`;
 }
 function row(it, { compact, home } = {}) {
   const s = C.st[it.id], by = s.complete && s.lastReset?.by && s.lastReset.by !== it.owner ? `<span class="tag">done by ${esc(name(s.lastReset.by))}</span>` : '';
