@@ -47,7 +47,7 @@ To try it on a computer first: run any static server in this folder (for example
 Tests (house rules with a fake clock: midnight, Monday and month rollovers, bar weights, learning baskets, bedding 1/14 per day, mileage, registration/inspection, autopay, streaks):
 
 ```
-node --test tests/
+node --test tests/logic.test.mjs
 ```
 
 ## Files
