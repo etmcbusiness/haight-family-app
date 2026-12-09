@@ -128,6 +128,23 @@ function comingUp() {
 const greeting = () => { const h = +fmtHour.format(L.now()); return h < 5 ? 'Good night 🌙' : h < 12 ? 'Good morning ☀️' : h < 17 ? 'Good afternoon 🌤️' : h < 21 ? 'Good evening ✨' : 'Good night 🌙'; };
 // How many To do tasks a home column has (used to celebrate when one is emptied)
 const colReady = key => S.items.filter(i => !i.autopay && L.cadence(i, C.st[i.id]) === key && L.homeState(i, C.st[i.id]) === 'ready').length;
+// ---------- weather for ZIP 78748 (south Austin), from Open-Meteo: free, no account; only these fixed coordinates are sent ----------
+const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=30.16&longitude=-97.82&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&timezone=America%2FChicago&forecast_days=1';
+const WX_ICON = c => c === 0 ? '☀️' : c <= 2 ? '🌤️' : c === 3 ? '☁️' : c <= 48 ? '🌫️' : c <= 57 ? '🌦️' : c <= 67 ? '🌧️' : c <= 77 ? '🌨️' : c <= 82 ? '🌧️' : c <= 86 ? '🌨️' : '⛈️';
+const WX_WORD = c => c === 0 ? 'Clear' : c <= 2 ? 'Partly cloudy' : c === 3 ? 'Cloudy' : c <= 48 ? 'Fog' : c <= 57 ? 'Drizzle' : c <= 67 ? 'Rain' : c <= 77 ? 'Snow' : c <= 82 ? 'Showers' : c <= 86 ? 'Snow showers' : 'Storms';
+async function loadWeather() {
+  try {
+    const j = await (await fetch(WX_URL, { cache: 'no-store' })).json();
+    S.wx = { t: Math.round(j.current.temperature_2m), code: j.current.weather_code, hi: Math.round(j.daily.temperature_2m_max[0]), lo: Math.round(j.daily.temperature_2m_min[0]), rain: j.daily.precipitation_probability_max[0], at: L.now() };
+    try { localStorage.setItem('hf-wx', JSON.stringify(S.wx)); } catch { /* private mode */ }
+    if (S.view.name === 'home' && !busy()) render(); else if (S.dimmed) renderDim();
+  } catch { /* offline: keep the last reading */ }
+}
+function weatherLine(cls = 'wx-line') {
+  const w = S.wx;
+  if (!w) return '';
+  return `<span class="${cls}"><b>${WX_ICON(w.code)} ${w.t}°</b> ${WX_WORD(w.code)} · H ${w.hi}° L ${w.lo}°${w.rain ? ` · 💧 ${w.rain}%` : ''}</span>`;
+}
 // The newest note, front and centre in the header; tap to open the board.
 function notePill() {
   const n = openNotes()[0];
@@ -144,7 +161,7 @@ VIEWS.home = () => {
       ${notePill()}
       <div class="top-right">${nudge}<button class="add-fab" data-act="quick-add" aria-label="Add something">＋ Add</button><button class="icon-btn" data-act="go" data-v="settings" aria-label="Settings">⚙︎</button></div>
     </header>
-    <section class="hero-row"><div class="clock"><b>${fmtClock.format(L.now())}</b><span>${fmtLong.format(L.now())}</span>${comingUp()}</div>${barHTML()}</section>
+    <section class="hero-row"><div class="clock"><b>${fmtClock.format(L.now())}</b><span>${fmtLong.format(L.now())}</span>${weatherLine()}${comingUp()}</div>${barHTML()}</section>
     <div class="cadence">${L.CADENCES.map(cadenceCol).join('')}</div>
   </div>`;
 };
@@ -1026,7 +1043,7 @@ function renderDim() {
   const sky = $('#dim .sky');
   if (!sky.firstChild || sky.dataset.tint !== skyHTML().match(/sky-tint (\w+)/)[1]) { sky.innerHTML = skyHTML(); sky.dataset.tint = sky.querySelector('.sky-tint').classList[1]; }
   else { const n = document.createElement('div'); n.innerHTML = skyHTML(); const o = n.querySelector('.orb'); Object.assign(sky.querySelector('.orb').style, { left: o.style.left, top: o.style.top }); } // glide, don't jump
-  $('#dim .dim-inner').innerHTML = `<div class="dim-clock">${fmtClock.format(L.now())}</div><div class="dim-date">${fmtLong.format(L.now())} · ${greeting()}</div>
+  $('#dim .dim-inner').innerHTML = `<div class="dim-clock">${fmtClock.format(L.now())}</div><div class="dim-date">${fmtLong.format(L.now())} · ${greeting()}</div>${weatherLine('dim-weather')}
     ${note || soon.length ? `<div class="dim-row">
       ${note ? `<div class="dim-note" style="--pc:${color(note.from)}"><p>${esc(note.text)}</p><small>— ${esc(name(note.from))}, ${ago(note.ts)}</small></div>` : ''}
       ${soon.length ? `<div class="dim-soon"><b>Coming up</b>${soon.map(x => `<span><i>${dayWord(x.day)}${x.time ? ' ' + fmt12(x.time) : ''}</i> ${esc(x.text)}</span>`).join('')}</div>` : ''}</div>` : ''}
@@ -1253,7 +1270,9 @@ async function start() {
   }, 10 * 60e3);
   setInterval(() => S.dimmed && burnShift(), 3 * 60e3);
   S.bgSpeed = +getComputedStyle(document.documentElement).getPropertyValue('--bg-speed') || 1;
-  drift(); setInterval(drift, 100); // 10 steps a second: smooth at this slow speed, still light on the battery
+  drift(); setInterval(drift, 100);
+  try { S.wx = JSON.parse(localStorage.getItem('hf-wx')); } catch { /* none yet */ }
+  loadWeather(); setInterval(loadWeather, 30 * 60e3); // weather every 30 minutes // 10 steps a second: smooth at this slow speed, still light on the battery
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
   window.__hf = { S, tick, setNow: L.setNow, dim, undim, render }; // test harness handle
 }

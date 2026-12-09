@@ -106,6 +106,7 @@ node --test tests/logic.test.mjs
 - **Plant photo date stamp** is an overlay label on the photo, not burned into the image.
 - **Calendar** shows the next 14 days: events, dated reminders and the chores that come due each day; work/school schedules repeat on the chosen weekdays, and events marked **🎂 Every year** (birthdays, anniversaries) come back every year.
 - **Budget tile** opens the EveryDollar app directly (never the website); if iPadOS doesn't recognise the app's link, the App Store page opens instead with an **Open** button. Bills this app tracks are edited in **Settings → Bills**.
+- **Weather** for ZIP 78748 (south Austin) shows under the date and on the resting screen: now, today's high / low and chance of rain. It comes from Open-Meteo (free, no account; only that area's fixed coordinates are sent) every 30 minutes; offline it keeps the last reading.
 - **Time zone** is always America/Chicago, even if the iPad is set to something else.
 - Deleting an item leaves its old history records in the database (harmless, tiny).
 

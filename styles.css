@@ -611,3 +611,9 @@ details.card .notes { margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) { .cloud, .shoot, .star, .orb::before, .dim-note { animation: none !important; } }
 /* home columns: a soft fade at the bottom says "there's more below, scroll" */
 .cadence .col-list { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); padding-bottom: 24px; }
+
+/* ---------- weather (78748) under the date ---------- */
+.clock .wx-line { margin-top: 4px; font-size: 17px; font-weight: 700; color: var(--ink-soft); }
+.clock .wx-line b { color: var(--ink); font-size: 19px; }
+.dim-weather { font-size: 22px; font-weight: 700; opacity: .85; }
+.dim-weather b { font-size: 24px; }

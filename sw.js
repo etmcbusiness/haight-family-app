@@ -8,7 +8,7 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 const keep = (req, res) => { if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; };
 self.addEventListener('fetch', e => {
   const r = e.request;
-  if (r.method !== 'GET' || !r.url.startsWith('http')) return;
+  if (r.method !== 'GET' || !r.url.startsWith('http') || r.url.includes('open-meteo.com')) return; // weather: always live, never cached
   const page = r.mode === 'navigate', ver = new URL(r.url).pathname.endsWith('version.json');
   if (ver) return e.respondWith(fetch(r, { cache: 'no-store' }).catch(() => new Response('{}', { headers: { 'Content-Type': 'application/json' } })));
   e.respondWith(page
