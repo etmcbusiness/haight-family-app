@@ -231,10 +231,14 @@ function row(it, { compact, home } = {}) {
       : `<button class="row-more" data-act="menu" data-id="${it.id}" aria-label="More actions">•••</button>`}
   </div>`;
 }
-const remRow = r => `<div class="row glass ${r.done ? 'is-done' : r.date && r.date < C.today ? 'pulse-2' : ''}">
-  <button class="row-main" data-act="rem-done" data-id="${r.id}"><span class="check">${r.done ? '✓' : ''}</span><span class="pri p2">!</span>
-  <span class="row-text"><b>${esc(r.text)}</b><small>Reminder${r.date ? ` · ${relDay(r.date)}${r.time ? ' ' + r.time : ''}` : ''}${r.person ? ' · ' + esc(name(r.person)) : ''}</small></span></button>
-  ${S.edit && S.view.s === 'reminders' ? `<button class="row-more" data-act="rem-del" data-id="${r.id}" aria-label="Delete">✕</button>` : ''}</div>`;
+// A reminder row in the same To do / Done style as tasks; ✕ deletes (with Undo).
+const remRow = r => {
+  const late = !r.done && r.date && r.date < C.today, when = r.date ? `${dayWord(r.date)}${r.time ? ' · ' + fmt12(r.time) : ''}` : 'Any day';
+  return `<div class="row glass ${r.done ? 'is-done' : late ? 'pulse-2' : ''}">
+  <button class="row-main" data-act="rem-done" data-id="${r.id}"><span class="check">${r.done ? '✓' : ''}</span>
+  <span class="row-text"><b>${esc(r.text)}</b><small>${r.done ? '<span class="st done">Done</span>' : `<span class="st ready ${late ? 'red' : ''}">To do</span>`} · 🔔 ${when}${r.person ? ' · ' + esc(name(r.person)) : ''}</small></span></button>
+  <button class="row-more" data-act="rem-del" data-id="${r.id}" aria-label="Delete reminder">✕</button></div>`;
+};
 
 // ---------- pages ----------
 function page(title, art, body, { back = 'home', edit = true, right = '' } = {}) {
@@ -261,7 +265,7 @@ VIEWS.person = () => {
 VIEWS.section = () => {
   const id = S.view.s, art = Art.SECTION_ART[id]();
   const body = (BODIES[id] || listBody)(id);
-  return page(SECTION_NAME[id], art, body, { edit: !['calendar', 'notes'].includes(id) });
+  return page(SECTION_NAME[id], art, body, { edit: !['calendar', 'notes', 'reminders'].includes(id) });
 };
 const BODIES = {};
 function listBody(id) {
@@ -429,8 +433,8 @@ BODIES.reminders = () => {
       <label class="field">Day (optional)<input type="date" name="date"></label><label class="field">Time<input type="time" name="time"></label>
       <div class="field">For${seg('person', [['', 'Anyone'], ['peter', name('peter')], ['kiara', name('kiara')]], '')}</div>
       <button class="etm-btn">Add reminder</button></form>
-    <div class="rows">${open.map(remRow).join('') || '<p class="empty glass">No reminders. Add one above.</p>'}</div>
-    ${done.length ? `<h2 class="group">Done recently</h2><div class="rows">${done.map(remRow).join('')}</div>` : ''}`;
+    <section class="col glass room-list"><div class="col-list">${open.map(remRow).join('') || '<p class="empty">No reminders. Add one above.</p>'}</div></section>
+    ${done.length ? `<h2 class="group">Done recently</h2><section class="col glass room-list"><div class="col-list">${done.map(remRow).join('')}</div></section>` : ''}`;
 };
 
 VIEWS.settings = () => {
@@ -840,7 +844,7 @@ const ACTS = {
     render(); toast({ text: '<b>Cart cleared</b> — nice trip!', undo });
   },
   'rem-done': d => remDone(d.id),
-  'rem-del': async d => { await remove('reminders', d.id); render(); },
+  'rem-del': async d => { const r = S.reminders.find(x => x.id === d.id); await remove('reminders', d.id); render(); toast({ text: `<b>Reminder deleted</b> · ${esc(r.text)}`, ms: 6000, undo: () => upsert('reminders', r) }); },
   export: async () => {
     try {
       const data = await DB.exportAll(), file = new File([JSON.stringify(data)], `haight-family-backup-${C.today}.json`, { type: 'application/json' });
