@@ -535,6 +535,14 @@ function tap(id, el) {
   act(id, it.basket && s.stage !== 'fold' ? 'wash' : 'done', { el });
 }
 
+// Takes back a "Needs it" flag (the latest one), with Undo.
+async function unflag(id) {
+  const it = C.ctx.items[id], c = S.completions.findLast(x => x.itemId === id && x.action === 'needsIt');
+  if (!it || !c) return;
+  S.completions = S.completions.filter(x => x !== c); await DB.del('completions', c.id);
+  closeSheet(); render();
+  toast({ text: `<b>"Needs it" removed</b> · ${esc(it.name)}`, ms: 6000, undo: async () => { S.completions.push(c); S.completions.sort((a, b) => a.ts - b.ts); await DB.put('completions', c); } });
+}
 // Unchecks a task: removes its latest Done / Still good (and moves a bill's or registration's date back).
 async function uncheck(id) {
   const it = C.ctx.items[id], c = S.completions.findLast(x => x.itemId === id && L.RESET.has(x.action));
@@ -556,7 +564,7 @@ function openMenu(id) {
     <div class="menu-grid">
       ${s.complete || L.homeState(it, s) === 'done' ? `<button class="big" data-act="uncheck" data-id="${id}">↩ Uncheck</button>` : `<button class="big ok" data-act="do" data-a="${it.basket && s.stage !== 'fold' ? 'wash' : 'done'}" data-id="${id}">${doneWord}</button>`}
       <button class="big" data-act="do" data-a="stillGood" data-id="${id}">👍 Still good</button>
-      <button class="big warn" data-act="do" data-a="needsIt" data-id="${id}">⚑ Needs it — couldn't get to it</button>
+      ${s.flagged ? `<button class="big" data-act="unflag" data-id="${id}">✕ Remove "Needs it"</button>` : `<button class="big warn" data-act="do" data-a="needsIt" data-id="${id}">⚑ Needs it — couldn't get to it</button>`}
       <button class="big" data-act="skip-menu" data-id="${id}">⏭ Skip…</button></div>
     <div class="form-actions"><button class="back-link" data-act="close">Close</button><button class="back-link" data-act="edit" data-id="${id}">Edit item</button></div>`);
 }
@@ -660,6 +668,7 @@ const ACTS = {
   close: closeSheet,
   tap: (d, el) => tap(d.id, el),
   uncheck: d => uncheck(d.id),
+  unflag: d => unflag(d.id),
   do: (d, el) => act(d.id, d.a, { el }),
   menu: d => openMenu(d.id),
   'skip-menu': d => skipMenu(d.id),
