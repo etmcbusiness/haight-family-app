@@ -979,14 +979,35 @@ async function tick() {
 }
 function scheduleTick() { setTimeout(() => { tick(); scheduleTick(); }, 60000 - (L.now() % 60000) + 50); }
 
+// ---------- resting screen ----------
+// A sun (day) or moon (night, with stars) glides along an arc across the top through the day; it moves a little every
+// minute with a 60 s transition, so it is always slowly travelling. Below: clock, newest note, coming up, progress.
+const STARS = Array.from({ length: 34 }, (_, i) => [((i * 137.5) % 100).toFixed(1), ((i * 61.8) % 92 + 4).toFixed(1), (i % 3) + 1, ((i * 0.37) % 4).toFixed(2)]);
+function skyHTML() {
+  const t = new Date(L.now()), h = +fmtHour.format(t) + t.getMinutes() / 60, day = h >= 6 && h < 20;
+  const f = day ? (h - 6) / 14 : ((h + 24 - 20) % 24) / 10; // 0 at rise, 1 at set
+  const P = (u, a, c, e) => (1 - u) ** 2 * a + 2 * (1 - u) * u * c + u ** 2 * e;
+  const x = P(f, 40, 500, 960) / 10, y = P(f, 280, -60, 280) / 3;
+  const tint = !day ? 'night' : h < 8 ? 'dawn' : h >= 17.5 ? 'dusk' : 'day';
+  return `<div class="sky-tint ${tint}"></div>${day ? '' : STARS.map(([sx, sy, r, d]) => `<i class="star" style="left:${sx}%;top:${sy}%;width:${r}px;height:${r}px;animation-delay:${d}s"></i>`).join('')}
+    <svg class="sky-arc" viewBox="0 0 1000 300" preserveAspectRatio="none"><path d="M40 280Q500-60 960 280" vector-effect="non-scaling-stroke"/></svg>
+    <div class="orb ${day ? 'sun' : 'moon'}" style="left:${x}%;top:${y}%"></div>`;
+}
 function renderDim() {
-  const urgent = S.items.filter(i => open(i) && (C.st[i.id].pri <= 2 || C.st[i.id].flagged || C.st[i.id].daysLeft < 0)).sort((a, b) => C.st[a.id].pri - C.st[b.id].pri).slice(0, 6);
-  const b = C.bar;
+  const urgent = S.items.filter(i => open(i) && (C.st[i.id].pri <= 2 || C.st[i.id].flagged || C.st[i.id].daysLeft < 0)).sort((a, b) => C.st[a.id].pri - C.st[b.id].pri).slice(0, 5);
+  const b = C.bar, note = openNotes()[0], soon = upcoming(3);
+  const todo = Object.fromEntries(L.CADENCES.map(([k]) => [k, S.items.filter(i => !i.autopay && L.cadence(i, C.st[i.id]) === k && L.homeState(i, C.st[i.id]) === 'ready').length]));
   $('#dim').style.setProperty('--dim', S.settings.dimLevel);
+  const sky = $('#dim .sky');
+  if (!sky.firstChild || sky.dataset.tint !== skyHTML().match(/sky-tint (\w+)/)[1]) { sky.innerHTML = skyHTML(); sky.dataset.tint = sky.querySelector('.sky-tint').classList[1]; }
+  else { const n = document.createElement('div'); n.innerHTML = skyHTML(); const o = n.querySelector('.orb'); Object.assign(sky.querySelector('.orb').style, { left: o.style.left, top: o.style.top }); } // glide, don't jump
   $('#dim .dim-inner').innerHTML = `<div class="dim-clock">${fmtClock.format(L.now())}</div><div class="dim-date">${fmtLong.format(L.now())}</div>
+    ${note || soon.length ? `<div class="dim-row">
+      ${note ? `<div class="dim-note" style="--pc:${color(note.from)}"><p>${esc(note.text)}</p><small>— ${esc(name(note.from))}, ${ago(note.ts)}</small></div>` : ''}
+      ${soon.length ? `<div class="dim-soon"><b>Coming up</b>${soon.map(x => `<span><i>${dayWord(x.day)}${x.time ? ' ' + fmt12(x.time) : ''}</i> ${esc(x.text)}</span>`).join('')}</div>` : ''}</div>` : ''}
     <div class="dim-bar"><i style="width:${pct(b.peter.pct / 2)};background:${color('peter')}"></i><i style="width:${pct(b.kiara.pct / 2)};background:${color('kiara')};margin-left:auto"></i></div>
-    <div class="dim-pct">Overall Home Organization · ${pct(b.home)}</div>
-    <div class="dim-alerts">${urgent.map(i => `<span class="pulse-${C.st[i.id].pri}"><i></i>${esc(i.name)}</span>`).join('')}</div>`;
+    <div class="dim-pct">Overall Home Organization · ${pct(b.home)} <small>To do: ${todo.daily} daily · ${todo.weekly} weekly · ${todo.monthly} monthly</small></div>
+    <div class="dim-alerts">${urgent.map(i => `<span><i></i>${esc(i.name)}</span>`).join('')}</div>`;
 }
 let dimTimer;
 function wake() { clearTimeout(dimTimer); dimTimer = setTimeout(dim, S.settings.dimSecs * 1000); }
@@ -999,7 +1020,7 @@ function dim() {
 }
 function undim() { S.dimmed = false; document.body.classList.remove('dimmed'); $('#dim').hidden = true; themeColor(); wake(); }
 const themeColor = () => { $('meta[name=theme-color]').content = S.dimmed ? '#12070F' : '#FFF6F9'; };
-// Background drift, stepped 4 times a second instead of 60: the soft shapes move a few pixels per step, which still reads
+// Background drift, stepped 10 times a second instead of 60: the soft shapes move a few pixels per step, which still reads
 // as slow motion, and the iPad's graphics chip sleeps between steps. Loop lengths are in seconds; --bg-speed scales them.
 const DRIFT = [[24, 16, 46, 0], [-26, -14, 62, 1], [-30, 18, 78, 2], [16, 26, 70, 3]]; // x vw, y vh, seconds, phase
 function drift() {
@@ -1207,7 +1228,7 @@ async function start() {
   }, 10 * 60e3);
   setInterval(() => S.dimmed && burnShift(), 3 * 60e3);
   S.bgSpeed = +getComputedStyle(document.documentElement).getPropertyValue('--bg-speed') || 1;
-  drift(); setInterval(drift, 250);
+  drift(); setInterval(drift, 100); // 10 steps a second: smooth at this slow speed, still light on the battery
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
   window.__hf = { S, tick, setNow: L.setNow, dim, undim, render }; // test harness handle
 }
