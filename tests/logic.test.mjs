@@ -208,3 +208,12 @@ test('minutes left split by daily / weekly / monthly', () => {
   }
   assert.equal(b.peter.by.daily, 20); // sink 5 + unload 5 + counters 5 + weights 5
 });
+
+test('a task for both people counts in both halves', () => {
+  const it = { id: 'b', owner: 'both', freq: { t: 'daily' }, pri: 1, mins: [10], created: '2026-12-01' };
+  const st = cs => ({ b: L.status(it, { today: '2026-12-09', byItem: { b: cs }, items: { b: it }, cars: {} }) });
+  const open = L.bar([it], st([]));
+  assert.equal(open.peter.mins, 10); assert.equal(open.kiara.mins, 10); assert.equal(open.peter.pct, 0);
+  const done = L.bar([it], st([{ itemId: 'b', action: 'done', day: '2026-12-09', by: 'peter', ts: 1 }]));
+  assert.equal(done.peter.pct, 1); assert.equal(done.kiara.pct, 1); assert.equal(done.home, 1);
+});

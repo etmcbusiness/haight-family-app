@@ -112,7 +112,7 @@ export function bar(items, st, weights = DEFAULT_WEIGHTS, people = ['peter', 'ki
     const groups = {}, list = [];
     for (const it of items) {
       const s = st[it.id];
-      if (it.owner !== p || !s?.counts) continue;
+      if ((it.owner !== p && it.owner !== 'both') || !s?.counts) continue; // a 'both' task counts in each person's half
       const w = +weights[s.pri] || 0;
       tot += w;
       if (s.complete) done += w;

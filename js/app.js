@@ -19,7 +19,7 @@ const uid = () => crypto.randomUUID();
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const P = () => S.settings.people;
 const name = p => P()[p]?.name || 'Both';
-const color = p => P()[p]?.color || 'var(--p1)';
+const color = p => p === 'both' ? `linear-gradient(135deg, ${P().peter.color} 50%, ${P().kiara.color} 50%)` : P()[p]?.color || 'var(--p1)'; // 'both': half and half
 const money = n => '$' + (+n || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const QUAD = { 1: 'Urgent + Important', 2: 'Urgent', 3: 'Important', 4: 'Neither' };
 const SECTION_OWNER = { kitchen: 'peter', laundry: 'kiara', living: 'kiara', bedroom: 'kiara', bathroom: 'peter', trash: 'kiara', gym: 'peter', garage: 'peter', car: 'peter', plants: 'kiara', groceries: 'kiara', budget: 'peter' };
@@ -260,13 +260,13 @@ function row(it, { compact, home } = {}) {
   const s = C.st[it.id], by = s.complete && s.lastReset?.by && s.lastReset.by !== it.owner ? `<span class="tag">done by ${esc(name(s.lastReset.by))}</span>` : '';
   const auto = s.complete && s.lastReset?.action === 'autopaid' ? '<span class="tag">autopaid</span>' : '';
   const editing = S.edit && !compact && !home, done = home ? home === 'done' : s.complete;
-  return `<div class="row glass ${done ? 'is-done' : ''} ${home === 'later' ? 'is-later' : ''} ${s.pulse && home !== 'later' ? 'pulse-' + s.pulse : ''} ${S.justDone === it.id ? 'pop' : ''}">
+  return `<div class="row glass prio-${s.pri} ${done ? 'is-done' : ''} ${home === 'later' ? 'is-later' : ''} ${s.pulse && home !== 'later' ? 'pulse-' + s.pulse : ''} ${S.justDone === it.id ? 'pop' : ''}">
     <button class="row-main" data-act="${editing ? 'edit' : 'tap'}" data-id="${it.id}">
       <span class="check">${done ? '✓' : ''}</span>
       <span class="pri p${s.pri}">${s.pri}</span>
       <span class="row-text"><b>${esc(it.name)}</b><small>${home ? homeLine(it, s, home) : subLine(it, s)}</small></span>
       ${s.flagged ? '<span class="flag" aria-label="Needs it">⚑</span>' : ''}${by}${auto}
-      <span class="who-dot" style="--pc:${color(it.owner)}">${esc(name(it.owner)[0])}</span>
+      <span class="who-dot ${it.owner === 'both' ? 'both' : ''}" style="--pc:${color(it.owner)}">${it.owner === 'both' ? 'PK' : esc(name(it.owner)[0])}</span>
     </button>
     ${editing ? '' : `<span class="row-swipe"><button class="sw-skip" data-act="skip-menu" data-id="${it.id}">⏭<b>Skip</b></button>${s.flagged ? `<button class="sw-flag" data-act="unflag" data-id="${it.id}">✕<b>Clear</b></button>` : `<button class="sw-flag" data-act="do" data-a="needsIt" data-id="${it.id}">⚑<b>Needs it</b></button>`}</span>`}
     ${editing ? `<span class="reorder"><button data-act="move" data-id="${it.id}" data-d="-1" aria-label="Move up">↑</button><button data-act="move" data-id="${it.id}" data-d="1" aria-label="Move down">↓</button></span>`
@@ -396,7 +396,8 @@ BODIES.groceries = () => {
   const gRow = g => {
     const soon = g.needBy && L.diffDays(C.today, g.needBy) <= 2 && !g.inCart;
     return `<div class="row glass ${g.inCart ? 'is-done' : ''} ${soon ? 'pulse-1' : ''}"><button class="row-main" data-act="${S.edit ? 'g-del' : 'g-cart'}" data-id="${g.id}">
-      <span class="check">${g.inCart ? '✓' : ''}</span><span class="row-text"><b>${esc(g.name)}</b><small>${g.usual ? `${g.usual} usual` : 'On the list'}</small></span>${S.edit ? '<span class="flag">✕</span>' : ''}</button></div>`;
+      <span class="check">${g.inCart ? '✓' : ''}</span><span class="row-text"><b>${esc(g.name)}</b><small>${g.inCart ? 'In the cart' : g.usual ? `${g.usual} usual` : 'On the list'}</small></span>${S.edit ? '<span class="flag">✕</span>' : ''}</button>
+      <button class="row-more g-edit" data-act="g-edit" data-id="${g.id}" aria-label="Edit ${esc(g.name)}">✎</button></div>`;
   };
   return `<div class="seg tabs" role="radiogroup">${[['groceries', 'Groceries'], ['toiletries', 'Toiletries']].map(([k, n]) => `<button class="seg-btn" role="radio" aria-checked="${tab === k}" data-act="tab" data-t="${k}">${n}</button>`).join('')}</div>
     ${taskList(trip)}
@@ -526,7 +527,7 @@ function itemForm(it, isNew) {
   if (it.section === 'trash') freq += field('Collection day (optional)', `<select name="pickupDay"><option value="">None set</option>${DOW.map((d, i) => `<option value="${i}" ${String(it.pickupDay) === String(i) ? 'selected' : ''}>${d}</option>`).join('')}</select>`);
   return `<form data-form="item" ${isNew ? `data-new='${esc(JSON.stringify(it))}'` : `data-id="${it.id}"`}><h2>${isNew ? 'New task' : 'Edit task'} <small class="h2-sub">· ${esc(SECTION_NAME[it.section])}</small></h2>
     ${field('Name', `<input name="name" required value="${esc(it.name)}" placeholder="e.g. Wipe the microwave">`)}
-    <div class="field">Whose job${seg('owner', [['peter', name('peter')], ['kiara', name('kiara')]], it.owner)}</div>
+    <div class="field">Whose job${seg('owner', [['peter', name('peter')], ['kiara', name('kiara')], ['both', 'Both']], it.owner)}</div>
     <div class="field">Priority<div class="pri-pick">${[1, 2, 3, 4].map(n => `<label><input type="radio" name="pri" value="${n}" ${n === it.pri ? 'checked' : ''}><span><b>${n}</b><small>${QUAD[n]}</small></span></label>`).join('')}</div></div>
     ${freq}
     ${it.basket ? `<div class="two-col">${field('Loading (minutes)', `<input type="number" name="m0" min="5" step="5" value="${it.mins[0]}" inputmode="numeric" placeholder="e.g. 5">`)}${field('Fold &amp; put away (minutes)', `<input type="number" name="fold" min="5" step="5" value="${it.foldMins ?? 10}" inputmode="numeric" placeholder="e.g. 10">`)}</div>`
@@ -890,7 +891,11 @@ const ACTS = {
   tab: d => { S.tab = d.t; render(); },
   'g-cart': async d => { const undo = snapGroceries(), g = S.groceries.find(x => x.id === d.id); g.inCart = !g.inCart; await upsert('groceries', g); render(); toast({ text: `<b>${g.inCart ? 'In the cart' : 'Back on the list'}</b> · ${esc(g.name)}`, undo, ms: 5000 }); },
   'g-usual': async d => { const g = S.groceries.find(x => x.id === d.id); if (g.onList) return; const undo = snapGroceries(); Object.assign(g, { onList: true, inCart: false }); await upsert('groceries', g); render(); toast({ text: `<b>Added to the list</b> · ${esc(g.name)}`, undo, ms: 5000 }); },
-  'g-del': async d => { const undo = snapGroceries(), g = S.groceries.find(x => x.id === d.id); await remove('groceries', d.id); render(); toast({ text: `<b>Removed</b> · ${esc(g.name)}`, undo }); },
+  'g-edit': d => { const g = S.groceries.find(x => x.id === d.id); sheet(`<form data-form="gedit" data-id="${g.id}"><h2>Edit item</h2>
+      ${field('Name', `<input name="name" required value="${esc(g.name)}" autocomplete="off" placeholder="e.g. Oat milk">`)}
+      <div class="form-actions"><button type="button" class="back-link" data-act="close">Cancel</button><button class="etm-btn">Save</button></div>
+      <button type="button" class="back-link admin-danger wide-del" data-act="g-del" data-id="${g.id}">Delete from the list</button></form>`, 'menu'); },
+  'g-del': async d => { closeSheet(); const undo = snapGroceries(), g = S.groceries.find(x => x.id === d.id); await remove('groceries', d.id); render(); toast({ text: `<b>Removed</b> · ${esc(g.name)}`, undo }); },
   'g-clear': async () => {
     const undo = snapGroceries();
     for (const g of S.groceries.filter(x => x.tab === S.tab && x.inCart)) {
@@ -976,6 +981,7 @@ const FORMS = {
     car.odo = [...car.odo, { day: C.today, miles, ts: L.now() }];
     await upsert('cars', car); closeSheet(); render(); toast({ text: `<b>Odometer saved</b> · ${miles.toLocaleString()} mi`, ms: 4000 });
   },
+  async gedit(fd, form) { const g = S.groceries.find(x => x.id === form.dataset.id), nm = fd.get('name').trim(); if (!g || !nm) return; g.name = nm; await upsert('groceries', g); closeSheet(); render(); },
   async quick(fd, form) { // "milk, eggs" adds two; the box stays ready for more
     const names = fd.get('name').split(',').map(x => x.trim()).filter(Boolean);
     if (!names.length) return;
@@ -1108,7 +1114,7 @@ function renderDim() {
       ${soon.length ? `<div class="dim-soon"><b>Coming up</b>${soon.map(x => `<span><i>${dayWord(x.day)}${x.time ? ' ' + fmt12(x.time) : ''}</i> ${esc(x.text)}</span>`).join('')}</div>` : ''}</div>` : ''}
     <div class="dim-bar"><i style="width:${pct(b.peter.pct / 2)};background:${color('peter')}"></i><i style="width:${pct(b.kiara.pct / 2)};background:${color('kiara')};margin-left:auto"></i></div>
     <div class="dim-pct">Overall Home Organization · ${pct(b.home)} <small>To do: ${todo.daily} daily · ${todo.weekly} weekly · ${todo.monthly} monthly</small></div>
-    <div class="dim-alerts">${urgent.map(i => `<span><i></i>${esc(i.name)}</span>`).join('')}</div>`;
+    <div class="dim-alerts">${urgent.map(i => `<span><i style="background:var(--pri${C.st[i.id].pri});box-shadow:0 0 14px var(--pri${C.st[i.id].pri})"></i>${esc(i.name)}</span>`).join('')}</div>`;
 }
 let dimTimer;
 function wake() { clearTimeout(dimTimer); dimTimer = setTimeout(dim, S.settings.dimSecs * 1000); }

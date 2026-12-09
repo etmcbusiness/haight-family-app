@@ -85,6 +85,9 @@ node --test tests/logic.test.mjs
 ## Defaults I chose
 
 - **First day / new tasks:** a task that has never been done is **To do** right away. Once done, it is crossed out until its next turn (a day, a week, a month… after it was done).
+- **Priority colours:** the circle of a task shows its priority: **1 red** (urgent + important), **2 orange** (urgent), **3 yellow** (important), **4 green** (neither).
+- **Both:** a task can belong to both of you (Whose job → Both); it counts in each half of the bar and its badge shows PK.
+- **Grocery items:** tap ✎ to rename or delete (Undo offered).
 - **Time estimates** are one number per task (5, 10, 15…), never a range. Task names and times always show in full; long ones wrap.
 - **"Who did it?"** — one tap completes and credits the likely person (the dashboard you're on, or the owner on the main screen); the bottom bar lets you switch to the other person for 10 seconds. This keeps it truly one tap.
 - **Long-press** opens the action menu after about half a second.

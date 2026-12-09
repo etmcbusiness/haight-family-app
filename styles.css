@@ -137,7 +137,6 @@ body.dimmed { --cap: #12070F; }
 .col .row-text b { font-size: 16px; }
 .col .check { width: 28px; height: 28px; border-width: 2.5px; position: relative; margin-top: 1px; }
 .col .who-dot { width: 22px; height: 22px; font-size: 11px; margin-top: 2px; }
-.col .pulse-1 .check, .col .pulse-2 .check { border-color: var(--red); }
 .col .is-later { opacity: .5; }
 .col .is-done { opacity: .62; }
 .st { font-weight: 900; }
@@ -666,3 +665,29 @@ details.card .notes { margin-top: 12px; }
 /* groceries: quick add */
 .added-line { margin: 0 0 6px; min-height: 20px; font-size: 14px; font-weight: 800; color: var(--ok); }
 .quick .field.grow { flex: 1 1 420px; }
+
+/* ---------- priority colours: 1 red · 2 orange · 3 yellow · 4 green ---------- */
+:root { --pri1: #E5394B; --pri2: #F2842A; --pri3: #E2B21C; --pri4: #2FA866; }
+.row.prio-1:not(.is-done) .check { border-color: var(--pri1); }
+.row.prio-2:not(.is-done) .check { border-color: var(--pri2); }
+.row.prio-3:not(.is-done) .check { border-color: var(--pri3); }
+.row.prio-4:not(.is-done) .check { border-color: var(--pri4); }
+.pulse-1::after { border-color: var(--pri1); }
+.pulse-2::after { border-color: var(--pri2); }
+.pri.p1 { background: var(--pri1); color: #fff; } .pri.p2 { background: var(--pri2); color: #fff; } .pri.p3 { background: var(--pri3); color: #3A3236; } .pri.p4 { background: var(--pri4); color: #fff; }
+.pri-pick label:nth-child(1) span { border-color: color-mix(in srgb, var(--pri1) 45%, #fff); }
+.pri-pick label:nth-child(2) span { border-color: color-mix(in srgb, var(--pri2) 45%, #fff); }
+.pri-pick label:nth-child(3) span { border-color: color-mix(in srgb, var(--pri3) 55%, #fff); }
+.pri-pick label:nth-child(4) span { border-color: color-mix(in srgb, var(--pri4) 45%, #fff); }
+.pri-pick label:nth-child(1) input:checked + span { background: var(--pri1); border-color: var(--pri1); }
+.pri-pick label:nth-child(2) input:checked + span { background: var(--pri2); border-color: var(--pri2); }
+.pri-pick label:nth-child(3) input:checked + span { background: var(--pri3); border-color: var(--pri3); color: #3A3236; }
+.pri-pick label:nth-child(3) input:checked + span small { color: #3A3236; }
+.pri-pick label:nth-child(4) input:checked + span { background: var(--pri4); border-color: var(--pri4); }
+/* tasks for both of you */
+.who-dot.both { font-size: 9.5px; letter-spacing: -.02em; }
+.col .who-dot.both { font-size: 8.5px; }
+/* grocery edit */
+.g-edit { font-size: 20px; }
+.wide-del { width: 100%; margin-top: 10px; }
+.row:not(.is-done):not(.is-later) .check { border-width: 3px; }
