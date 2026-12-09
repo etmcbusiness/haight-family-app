@@ -594,3 +594,5 @@ details.card .notes { margin-top: 12px; }
 .car-list .col-list { grid-template-columns: 1fr; }
 .room-list .tag { display: inline-flex; } /* "done by Peter" stays visible on room pages */
 .room-list .row-more { display: flex; align-items: center; justify-content: center; border-left: 0; color: var(--ink-soft); } /* ••• where there is room for it */
+.note-pill.empty { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (orientation: portrait), (max-width: 999px) { .clock { justify-items: center; } }
