@@ -80,7 +80,7 @@ test('migration 2 turns old "resets every Monday" items into weekly tasks', asyn
   const data = { settings: { schemaVersion: 1 }, items: [{ freq: { t: 'weeklist' } }, { freq: { t: 'daily' } }] };
   migrate(data);
   assert.deepEqual(data.items.slice(0, 2).map(i => i.freq), [{ t: 'every', n: 1, unit: 'week' }, { t: 'daily' }]);
-  assert.equal(data.settings.schemaVersion, 5);
+  assert.equal(data.settings.schemaVersion, 6);
 });
 
 test('learning baskets learn from real washes', () => {

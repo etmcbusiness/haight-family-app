@@ -49,6 +49,7 @@ async function load() {
   S.history = kv.find(k => k.id === 'history') || { id: 'history', days: {} };
   S.completions.sort((a, b) => a.ts - b.ts);
   S.items.sort((a, b) => a.order - b.order);
+  S.cars.sort((a, b) => (a.added || 0) - (b.added || 0)); // cars in the order they were added (Jeep first)
 }
 async function resetData() {
   const { items, cars } = seedData(L.dayKey());
@@ -450,7 +451,7 @@ function plantForm(pl) {
 function carForm(car) {
   return `<form data-form="car" data-id="${car?.id || ''}"><h2>${car ? 'Edit car' : 'Add a car'}</h2>
     <div class="two-col">${field('Name', `<input name="name" required value="${esc(car?.name)}" placeholder="e.g. 2019 Toyota Prius">`)}${field('Short name', `<input name="nick" value="${esc(car?.nick)}" placeholder="e.g. Prius">`, 'Shown on the home screen')}</div>
-    <div class="field">Style${seg('style', [['jeep', 'Jeep'], ['hatchback', 'Hatchback'], ['sedan', 'Sedan'], ['suv', 'SUV'], ['truck', 'Truck']], car?.style || 'hatchback')}</div>
+    <div class="field">Style${seg('style', [['jeep', 'Jeep'], ['prius', 'Prius'], ['hatchback', 'Hatchback'], ['sedan', 'Sedan'], ['suv', 'SUV'], ['truck', 'Truck']], car?.style || 'hatchback')}</div>
     <div class="two-col">${field('Body color', `<input type="color" name="body" value="${car?.body || '#C8CDD4'}">`)}${field('Trim / fender color', `<input type="color" name="trim" value="${car?.trim || '#1E1E22'}">`)}</div>
     ${car ? '' : field('Registration due (optional)', `<input type="date" name="regDue">`, 'Leave empty if you don\'t know it yet')}
     ${formEnd('delete-car', car?.id)}</form>`;
@@ -777,7 +778,7 @@ const FORMS = {
   },
   async car(fd, form) {
     const old = form.dataset.id && S.cars.find(c => c.id === form.dataset.id);
-    const car = { ...(old || { id: uid(), odo: [] }), name: fd.get('name').trim(), nick: fd.get('nick').trim(), style: fd.get('style'), body: fd.get('body'), trim: fd.get('trim') };
+    const car = { ...(old || { id: uid(), added: Date.now(), odo: [] }), name: fd.get('name').trim(), nick: fd.get('nick').trim(), style: fd.get('style'), body: fd.get('body'), trim: fd.get('trim') };
     if (!car.name) return;
     if (!old) {
       let order = Math.max(0, ...S.items.map(i => i.order)) + 1;

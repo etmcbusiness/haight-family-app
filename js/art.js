@@ -86,7 +86,35 @@ const CAR = {
   suv: { body: 'M8 58V44q0-4 6-4l14-13h70q6 0 6 6v25z', win: 'M32 31h20v10H24zM56 31h18v10H56zM78 31h18v10H78z' },
   truck: { body: 'M8 58V44l10-2 10-15h30v17h54v14z', win: 'M32 31h22v11H24z' },
 };
+// Real-model side views (front faces right). Wheels: big off-road tires on the Jeep, small aero hubcaps on the Prius.
+const tire = (x, y, r, rim) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#24242a"/><circle r="${r - 2}" fill="none" stroke="#3a3a42" stroke-width="1.2"/>${rim}</g>`;
+const JEEP = (body, top) => `
+  <circle cx="11" cy="44" r="9" fill="#24242a"/><circle cx="11" cy="44" r="4" fill="#6b6b74"/>
+  <path d="M15 62V20h62l3 22h26q3 0 3 3v14q0 3-3 3z" fill="${body}" stroke="rgba(0,0,0,.3)" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M15 20h62l3 22H15z" fill="${top}"/>
+  <path d="M19 24h15v15H19zM38 24h16v15H38zM58 24h16v15H58z" fill="#d8ecf8"/>
+  <path d="M36 44v17M56 44v17" stroke="rgba(0,0,0,.28)" stroke-width="1"/>
+  <path d="M48 47h5M68 47h5" stroke="rgba(0,0,0,.45)" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M75 36h5v4h-5z" fill="${top}"/>
+  <path d="M108 44v16" stroke="rgba(0,0,0,.35)" stroke-width="1"/>
+  <circle cx="105" cy="48" r="2.6" fill="#fff6c8" stroke="rgba(0,0,0,.3)" stroke-width=".8"/>
+  <path d="M17 62l4-10h22l4 10zM77 62l4-10h22l4 10z" fill="#1c1c21"/>
+  <path d="M47 61h30v4H47z" fill="#1c1c21"/>
+  ${tire(32, 68, 12, '<g class="spin"><circle r="5.5" fill="#9a9aa3"/><path d="M0-5.5V5.5M-5.5 0H5.5" stroke="#5a5a62" stroke-width="1.6"/></g>')}
+  ${tire(92, 68, 12, '<g class="spin"><circle r="5.5" fill="#9a9aa3"/><path d="M0-5.5V5.5M-5.5 0H5.5" stroke="#5a5a62" stroke-width="1.6"/></g>')}`;
+const PRIUS_ART = body => `
+  <path d="M14 60V44q1-7 6-9l4-1q16-7 30-10 6-1 10 0 12 8 26 19 16 3 22 7 3 3 2 7l-1 3q0 2-2 2H16q-2 0-2-2z" fill="${body}" stroke="rgba(0,0,0,.35)" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M87 43Q76 34 64 26.5h-7V43zM55 26.5q-12 1.5-25 9.5v5l25 2z" fill="#cfe6f5"/>
+  <path d="M13 36.5q5-2 12-2.5" stroke="#111114" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+  <path d="M14.5 38.5h5l-3 8h-2z" fill="#e0404f"/>
+  <path d="M100 49q8 1 13.5 4.5l-.5 2.5q-6-3-13.5-4.5z" fill="#eaf4ff"/>
+  <path d="M20 47q40-4 80 0" stroke="rgba(255,255,255,.2)" stroke-width="1.2" fill="none"/>
+  <path d="M44 47.5h5M70 48h5" stroke="rgba(255,255,255,.4)" stroke-width="1.6" stroke-linecap="round"/>
+  ${tire(30, 66, 10, '<g class="spin"><circle r="6" fill="#c9ccd2"/><path d="M0-6v3M5.7-1.9l-2.9.9M3.5 4.9l-1.8-2.4M-3.5 4.9l1.8-2.4M-5.7-1.9l2.9.9" stroke="#6a6d75" stroke-width="1.6"/></g>')}
+  ${tire(92, 66, 10, '<g class="spin"><circle r="6" fill="#c9ccd2"/><path d="M0-6v3M5.7-1.9l-2.9.9M3.5 4.9l-1.8-2.4M-3.5 4.9l1.8-2.4M-5.7-1.9l2.9.9" stroke="#6a6d75" stroke-width="1.6"/></g>')}`;
 export const car = (style = 'jeep', body = '#7A1F2B', trim = '#1E1E22') => {
+  if (style === 'jeep' || style === 'prius') return svg(`<path class="road" d="M0 84h120" stroke="var(--p2)" stroke-width="3" stroke-dasharray="10 8"/>
+    <ellipse cx="62" cy="80" rx="50" ry="3" fill="rgba(0,0,0,.08)"/><g class="bob">${style === 'jeep' ? JEEP(body, trim) : PRIUS_ART(body)}</g>`);
   const c = CAR[style] || CAR.jeep;
   const wheel = x => `<g transform="translate(${x} 62)"><circle r="11" fill="#2a2a30"/><g class="spin"><circle r="5" fill="#ddd"/><path d="M0-5v10M-5 0h10" stroke="#888" stroke-width="1.5"/></g></g>`;
   return svg(`
