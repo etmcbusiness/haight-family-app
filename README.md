@@ -84,6 +84,7 @@ node --test tests/logic.test.mjs
 - **Home screen** is kept quiet: clock, Chaos & Order, Up next (6 most important) and the rooms. A room only shows a label when something needs doing; its picture stays still on the home screen and moves on the room's own page.
 - **Moving background:** slow drifting colour clouds and two waves (like Roku's). Colours and speed are the `--bg-*`, `--wave-*` and `--bg-speed` tokens at the top of `styles.css`.
 - **Dim (screen saver):** the app hides and the same background turns dark plum behind the clock, the date, the Chaos & Order bar and red dots for urgent (P1/P2, overdue or flagged) items. The dim content shifts up to ±20px every 3 minutes. The status bar is see-through, so dim mode is dark edge to edge.
+- **Battery:** the background moves in 4 small steps a second (not 60) and the red dots hold still while dimmed, so the graphics chip rests between steps. Settings → Screen → **Let the iPad sleep at night** (off by default) lets go of the screen between two times so iPad Auto-Lock can turn it off; set Auto-Lock to 5 minutes for it to work.
 - **Logo:** an H made of two pillars (Peter's and Kiyara's colours) joined by the shared split bar.
 - **Colors:** Peter `#F2547F` (rose), Kiyara `#D96FD0` (orchid pink) — both editable in Settings.
 - **Font:** Nunito from Google Fonts; it's cached for offline use after the first load.

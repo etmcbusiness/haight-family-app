@@ -395,6 +395,10 @@ VIEWS.settings = () => {
       <label class="field">Dim after (seconds without a touch)<input type="number" min="10" max="3600" data-set="dimSecs" value="${s.dimSecs}" inputmode="numeric"></label>
       <label class="field">Dim level · ${Math.round(s.dimLevel * 100)}%<input type="range" min="0.4" max="0.95" step="0.05" data-set="dimLevel" value="${s.dimLevel}"></label>
       <label class="toggle"><input type="checkbox" data-set="burnIn" ${s.burnIn ? 'checked' : ''}><span>Burn-in protection (shift the dim clock a little every few minutes)</span></label>
+      <p class="hint">Keeping the screen on: <b>${lock ? 'yes, the app is doing it' : navigator.wakeLock ? 'not right now' : 'no, this iPad needs Auto-Lock → Never'}</b></p>
+      <label class="toggle"><input type="checkbox" data-set="sleepNight" ${s.sleepNight ? 'checked' : ''}><span>Let the iPad sleep at night (saves battery)</span></label>
+      ${s.sleepNight ? `<div class="two-col"><label class="field">Sleep from<input type="time" data-set="sleepFrom" value="${s.sleepFrom}"></label><label class="field">Until<input type="time" data-set="sleepTo" value="${s.sleepTo}"></label></div>
+      <p class="hint">Also set iPad Settings → Display &amp; Brightness → Auto-Lock to <b>5 minutes</b> (not Never). Only works while "Keeping the screen on" says yes.</p>` : ''}
       <label class="toggle"><input type="checkbox" data-set="sound" ${s.sound ? 'checked' : ''}><span>Soft chime on check-off</span></label></section>
     <section class="glass card"><h2>People</h2>${['peter', 'kiara'].map(p => `<div class="two-col">
       <label class="field">Name<input data-set="name:${p}" value="${esc(s.people[p].name)}"></label><label class="field">Color<input type="color" data-set="color:${p}" value="${s.people[p].color}"></label></div>`).join('')}</section>
@@ -874,6 +878,7 @@ async function runAutopay() {
 }
 async function tick() {
   await runAutopay();
+  keepAwake();
   if (!busy()) render(); else { derive(); if (S.dimmed) renderDim(); }
 }
 function scheduleTick() { setTimeout(() => { tick(); scheduleTick(); }, 60000 - (L.now() % 60000) + 50); }
@@ -898,6 +903,18 @@ function dim() {
 }
 function undim() { S.dimmed = false; document.body.classList.remove('dimmed'); $('#dim').hidden = true; themeColor(); wake(); }
 const themeColor = () => { $('meta[name=theme-color]').content = S.dimmed ? '#12070F' : '#FFE9F0'; };
+// Background drift, stepped 4 times a second instead of 60: the soft shapes move a few pixels per step, which still reads
+// as slow motion, and the iPad's graphics chip sleeps between steps. Loop lengths are in seconds; --bg-speed scales them.
+const DRIFT = [[24, 16, 46, 0], [-26, -14, 62, 1], [-30, 18, 78, 2], [16, 26, 70, 3]]; // x vw, y vh, seconds, phase
+function drift() {
+  if (reduced() || document.visibilityState !== 'visible') return;
+  const t = performance.now() / 1000 / S.bgSpeed, w = 2 * Math.PI;
+  document.querySelectorAll('.bg i').forEach((el, i) => {
+    const [x, y, p, f] = DRIFT[i];
+    el.style.transform = `translate(${(x * Math.sin(w * t / p + f)).toFixed(2)}vw,${(y * Math.sin(w * t / (p * 1.3) + f)).toFixed(2)}vh) scale(${(1 + 0.1 * Math.sin(w * t / (p * 0.8) + f)).toFixed(3)})`;
+  });
+  document.querySelectorAll('.wave').forEach((el, i) => { const f = (t / [96, 150][i]) % 1; el.style.transform = `translateX(${(i ? -50 * (1 - f) : -50 * f).toFixed(3)}%)`; });
+}
 function burnShift() {
   const el = $('#dim .dim-inner');
   if (el) el.style.transform = S.settings.burnIn ? `translate(${Math.round((Math.random() - 0.5) * 40)}px,${Math.round((Math.random() - 0.5) * 30)}px)` : '';
@@ -910,7 +927,15 @@ async function applyUpdate() {
   location.reload();
 }
 let lock;
-async function keepAwake() { if (document.visibilityState !== 'visible' || lock) return; try { lock = await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => { lock = null; }); } catch { lock = null; } }
+const fmtHM = new Intl.DateTimeFormat('en-GB', { timeZone: L.TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+function isNight() {
+  const { sleepNight, sleepFrom: a, sleepTo: b } = S.settings, t = fmtHM.format(L.now());
+  return !!sleepNight && (a < b ? t >= a && t < b : t >= a || t < b);
+}
+// At night the app lets go of the screen so iPad Auto-Lock can turn it off (the backlight is most of the battery use).
+async function keepAwake() {
+  if (isNight()) { lock?.release(); lock = null; return; }
+  if (document.visibilityState !== 'visible' || lock) return; try { lock = await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => { lock = null; }); } catch { lock = null; } }
 
 // ---------- events ----------
 let press, pressed = false, pressAt;
@@ -994,6 +1019,8 @@ async function start() {
     else if (v !== S.version) { S.updateReady = true; if (S.dimmed) applyUpdate(); }
   }, 10 * 60e3);
   setInterval(() => S.dimmed && burnShift(), 3 * 60e3);
+  S.bgSpeed = +getComputedStyle(document.documentElement).getPropertyValue('--bg-speed') || 1;
+  drift(); setInterval(drift, 250);
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js');
   window.__hf = { S, tick, setNow: L.setNow, dim, undim, render }; // test harness handle
 }

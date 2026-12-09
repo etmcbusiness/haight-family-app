@@ -37,19 +37,16 @@ body.dimmed {
   --wave-1: rgba(242, 84, 127, .12); --wave-2: rgba(217, 111, 208, .10); --mark-cut: #12070F;
 }
 .bg { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.bg i { position: absolute; width: 72vmax; height: 72vmax; border-radius: 50%; background: radial-gradient(closest-side, var(--c), transparent); will-change: transform; animation: ease-in-out infinite alternate; transition: background 2s; }
-.bg i:nth-child(1) { --c: var(--bg-1); top: -32vmax; left: -22vmax; animation-name: roam1; animation-duration: calc(46s * var(--bg-speed)); }
-.bg i:nth-child(2) { --c: var(--bg-2); bottom: -38vmax; right: -26vmax; animation-name: roam2; animation-duration: calc(62s * var(--bg-speed)); }
-.bg i:nth-child(3) { --c: var(--bg-3); top: 8vh; right: -34vmax; width: 60vmax; height: 60vmax; animation-name: roam3; animation-duration: calc(78s * var(--bg-speed)); }
-.bg i:nth-child(4) { --c: var(--bg-4); bottom: -24vmax; left: 6vw; width: 56vmax; height: 56vmax; animation-name: roam1; animation-duration: calc(70s * var(--bg-speed)); animation-direction: alternate-reverse; }
-.wave { position: absolute; left: 0; bottom: 0; width: 200%; height: 46vh; will-change: transform; animation: slide calc(96s * var(--bg-speed)) linear infinite; }
+.bg i { position: absolute; width: 72vmax; height: 72vmax; border-radius: 50%; background: radial-gradient(closest-side, var(--c), transparent); will-change: transform; transition: background 2s; }
+.bg i:nth-child(1) { --c: var(--bg-1); top: -32vmax; left: -22vmax; }
+.bg i:nth-child(2) { --c: var(--bg-2); bottom: -38vmax; right: -26vmax; }
+.bg i:nth-child(3) { --c: var(--bg-3); top: 8vh; right: -34vmax; width: 60vmax; height: 60vmax; }
+.bg i:nth-child(4) { --c: var(--bg-4); bottom: -24vmax; left: 6vw; width: 56vmax; height: 56vmax; }
+.wave { position: absolute; left: 0; bottom: 0; width: 200%; height: 46vh; will-change: transform; }
 .wave path { fill: var(--wave-1); transition: fill 2s; }
-.wave.w2 { height: 36vh; animation-duration: calc(150s * var(--bg-speed)); animation-direction: reverse; }
+.wave.w2 { height: 36vh; }
 .wave.w2 path { fill: var(--wave-2); }
-@keyframes roam1 { 50% { transform: translate(24vw, 14vh) scale(1.18); } 100% { transform: translate(8vw, 32vh) scale(.94); } }
-@keyframes roam2 { 50% { transform: translate(-26vw, -12vh) scale(1.12); } 100% { transform: translate(-6vw, -30vh) scale(1.02); } }
-@keyframes roam3 { 50% { transform: translate(-34vw, 22vh) scale(.9); } 100% { transform: translate(-18vw, -10vh) scale(1.15); } }
-@keyframes slide { to { transform: translateX(-50%); } }
+/* the drift itself is stepped from js/app.js (drift), 4 steps a second, to save battery */
 /* status bar (black-translucent): a soft scrim keeps its white text readable on the light background */
 body::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--safe-t); z-index: 30; pointer-events: none; background: linear-gradient(rgba(150, 60, 95, .28), rgba(150, 60, 95, .08)); }
 body.dimmed::before { display: none; }
@@ -392,12 +389,8 @@ body.dimmed #app { visibility: hidden; } /* the screen saver is just the moving 
 .dim-pct { font-size: 22px; font-weight: 800; opacity: .8; }
 .dim-alerts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; margin-top: 10px; }
 .dim-alerts span { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; color: #FFB3BD; position: static; }
-.dim-alerts span::after { display: none; }
+.dim-alerts span::after { display: none; } /* dots hold still while dimmed (saves battery); they pulse again when awake */
 .dim-alerts i { width: 16px; height: 16px; border-radius: 50%; background: var(--red); box-shadow: 0 0 14px var(--red); }
-.dim-alerts .pulse-1 i { animation: pulse .6s ease-in-out infinite; }
-.dim-alerts .pulse-2 i { animation: pulse 1.2s ease-in-out infinite; }
-.dim-alerts .pulse-3 i { animation: blip 3.6s ease-out infinite; }
-.dim-alerts .pulse-4 i { animation: pulse 7s ease-in-out infinite; }
 body.dimmed #view *, body.dimmed #view *::after { animation-play-state: paused !important; }
 
 /* ---------- art motion (transform/opacity only) ---------- */
