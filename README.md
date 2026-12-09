@@ -20,6 +20,7 @@ The app keeps the screen awake itself where iPadOS allows it (Screen Wake Lock, 
 ## Daily use
 
 - **Tap a row = Done.** A bar at the bottom asks *Who did it?* for 10 seconds (it already picked the likely person — tap the other name only if someone else did it) and offers **Undo**.
+- **Tap a ticked task to uncheck it** (a bar offers Undo for a few seconds). A bill or registration date moves back too.
 - **Long-press a row** or tap **•••** for **👍 Still good**, **⚑ Needs it — couldn't get to it**, and **Skip** (1 day … 1 year, or pick a day on a calendar).
 - Credit always goes to the owner's half of the bar; the row shows "done by Peter" when someone else did it.
 - Each section has an **Edit** button: add, rename, reassign, change priority / frequency / minutes, reorder (↑ ↓), delete.

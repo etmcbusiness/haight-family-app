@@ -514,7 +514,7 @@ async function act(id, action, { extra = {}, el } = {}) {
   if (it.freq.t === 'miles') c.miles = L.latestMiles(C.ctx.cars[it.carId]);
   if (it.bill) c.amount = +it.amount || 0;
   const snap = { ...it };
-  if (action === 'done' && it.due) { it.due = L.addInterval(it.due, it.freq); await upsert('items', it); }
+  if (action === 'done' && it.due) { c.prevDue = it.due; it.due = L.addInterval(it.due, it.freq); await upsert('items', it); } // prevDue lets it be unchecked
   S.completions.push(c);
   await DB.put('completions', c);
   if (L.RESET.has(action)) { S.justDone = id; chime(); }
@@ -531,17 +531,30 @@ async function act(id, action, { extra = {}, el } = {}) {
 function tap(id, el) {
   const it = C.ctx.items[id], s = C.st[id];
   if (!it) return;
-  if (s.complete || L.homeState(it, s) === 'done') return openMenu(id); // already handled: offer the other actions
+  if (s.complete || L.homeState(it, s) === 'done') return uncheck(id); // tapping a ticked task unticks it (Undo puts it back)
   act(id, it.basket && s.stage !== 'fold' ? 'wash' : 'done', { el });
 }
 
+// Unchecks a task: removes its latest Done / Still good (and moves a bill's or registration's date back).
+async function uncheck(id) {
+  const it = C.ctx.items[id], c = S.completions.findLast(x => x.itemId === id && L.RESET.has(x.action));
+  if (!it || !c) return;
+  const due = it.due;
+  S.completions = S.completions.filter(x => x !== c); await DB.del('completions', c.id);
+  if (c.prevDue) { it.due = c.prevDue; await upsert('items', it); }
+  closeSheet(); render();
+  toast({ text: `<b>Unchecked</b> · ${esc(it.name)}`, ms: 6000, undo: async () => {
+    S.completions.push(c); S.completions.sort((a, b) => a.ts - b.ts); await DB.put('completions', c);
+    if (c.prevDue) { it.due = due; await upsert('items', it); }
+  } });
+}
 function openMenu(id) {
   const it = C.ctx.items[id], s = C.st[id];
   const doneWord = it.bill ? '✓ Paid' : it.basket && s.stage !== 'fold' ? '🧺 Start wash' : it.basket ? '✓ Folded & put away' : '✓ Done';
   sheet(`<h2>${esc(it.name)}</h2><p class="hint">${subLine(it, s)}</p>${it.hint ? `<p class="hint">${esc(it.hint)}</p>` : ''}
     ${it.done.length ? `<div class="done-looks"><small>What done looks like</small><ul>${it.done.map(d => `<li>${esc(d)}</li>`).join('')}</ul></div>` : ''}
     <div class="menu-grid">
-      <button class="big ok" data-act="do" data-a="${it.basket && s.stage !== 'fold' ? 'wash' : 'done'}" data-id="${id}">${doneWord}</button>
+      ${s.complete || L.homeState(it, s) === 'done' ? `<button class="big" data-act="uncheck" data-id="${id}">↩ Uncheck</button>` : `<button class="big ok" data-act="do" data-a="${it.basket && s.stage !== 'fold' ? 'wash' : 'done'}" data-id="${id}">${doneWord}</button>`}
       <button class="big" data-act="do" data-a="stillGood" data-id="${id}">👍 Still good</button>
       <button class="big warn" data-act="do" data-a="needsIt" data-id="${id}">⚑ Needs it — couldn't get to it</button>
       <button class="big" data-act="skip-menu" data-id="${id}">⏭ Skip…</button></div>
@@ -646,6 +659,7 @@ const ACTS = {
   'edit-toggle': () => { S.edit = !S.edit; render(); },
   close: closeSheet,
   tap: (d, el) => tap(d.id, el),
+  uncheck: d => uncheck(d.id),
   do: (d, el) => act(d.id, d.a, { el }),
   menu: d => openMenu(d.id),
   'skip-menu': d => skipMenu(d.id),
