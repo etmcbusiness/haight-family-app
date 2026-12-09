@@ -65,18 +65,13 @@ body.dimmed { --cap: #12070F; }
 }
 #app { padding: calc(14px + var(--safe-t)) calc(18px + var(--safe-r)) calc(14px + var(--safe-b)) calc(18px + var(--safe-l)); }
 
-/* ---------- red pulses: urgency by speed ---------- */
+/* ---------- urgency: steady red, nothing blinks ---------- */
 [class*="pulse-"] { position: relative; }
 [class*="pulse-"]::after {
   content: ''; position: absolute; inset: -3px; border-radius: inherit; pointer-events: none;
-  border: 3px solid var(--red); box-shadow: 0 0 18px rgba(229, 57, 75, .55); opacity: 0;
+  border: 3px solid var(--red);  opacity: 0;
 }
-.pulse-1::after { animation: pulse .6s ease-in-out infinite; }
-.pulse-2::after { animation: pulse 1.2s ease-in-out infinite; }
-.pulse-3::after { animation: blip 3.6s ease-out infinite; }
-.pulse-4::after { animation: pulse 7s ease-in-out infinite; }
-@keyframes pulse { 0%, 100% { opacity: .1; } 50% { opacity: 1; } }
-@keyframes blip { 0%, 72%, 100% { opacity: 0; } 80% { opacity: 1; } 90% { opacity: .2; } }
+.pulse-1::after, .pulse-2::after { opacity: 1; } /* urgent: a still red outline; gentler priorities show none */
 .flag { color: var(--red); font-size: 22px; font-weight: 900; }
 
 /* ---------- home: clock + Chaos & Order, up next, rooms. Calm by default, loud only when something needs doing ---------- */
@@ -137,12 +132,6 @@ body.dimmed { --cap: #12070F; }
 .col .check { width: 28px; height: 28px; border-width: 2.5px; position: relative; margin-top: 1px; }
 .col .who-dot { width: 22px; height: 22px; font-size: 11px; margin-top: 2px; }
 .col .pulse-1 .check, .col .pulse-2 .check { border-color: var(--red); }
-.col [class*="pulse-"] .check::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid var(--red); opacity: 0; }
-.col .pulse-3 .check::after, .col .pulse-4 .check::after { border-color: var(--p1); } /* gentle reminders stay pink; red is for urgent */
-.col .pulse-1 .check::after { animation: pulse .6s ease-in-out infinite; }
-.col .pulse-2 .check::after { animation: pulse 1.2s ease-in-out infinite; }
-.col .pulse-3 .check::after { animation: blip 3.6s ease-out infinite; }
-.col .pulse-4 .check::after { animation: pulse 7s ease-in-out infinite; }
 .col .is-later { opacity: .5; }
 .col .is-done { opacity: .62; }
 .st { font-weight: 900; }
@@ -419,7 +408,7 @@ body.dimmed #app { visibility: hidden; } /* the screen saver is just the moving 
 .dim-pct { font-size: 22px; font-weight: 800; opacity: .8; }
 .dim-alerts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; margin-top: 10px; }
 .dim-alerts span { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; color: #FFB3BD; position: static; }
-.dim-alerts span::after { display: none; } /* dots hold still while dimmed (saves battery); they pulse again when awake */
+.dim-alerts span::after { display: none; }
 .dim-alerts i { width: 16px; height: 16px; border-radius: 50%; background: var(--red); box-shadow: 0 0 14px var(--red); }
 body.dimmed #view *, body.dimmed #view *::after { animation-play-state: paused !important; }
 
@@ -456,7 +445,6 @@ body.dimmed #view *, body.dimmed #view *::after { animation-play-state: paused !
 @media (prefers-reduced-motion: reduce) {
   .art *, .bg i, .wave, .mark.dance, .pop, .pop .check, .sheet, #toast { animation: none !important; }
   .fill { transition: none; }
-  /* pulses stay (they carry meaning) but only fade, they do not move */
 }
 
 /* Home Screen app: the header sits below the status bar band, so the one-screen dashboard is that much shorter */
