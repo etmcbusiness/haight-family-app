@@ -527,3 +527,14 @@ details.card .notes { margin-top: 12px; }
 .soon-line { min-width: 0; }
 .soon-line.empty { color: var(--ink-soft); font-weight: 800; }
 .clock b { font-size: 70px; }
+
+/* ---------- quick add ---------- */
+.add-fab { min-height: 48px; padding: 0 18px; border-radius: 24px; font-weight: 900; font-size: 16px; color: #fff; background: linear-gradient(180deg, #FF8FB1, var(--deep)); box-shadow: 0 6px 16px rgba(242, 84, 127, .3); white-space: nowrap; }
+.qa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; margin-top: 14px; }
+.qa-tile { display: grid; justify-items: center; gap: 2px; padding: 14px 8px; border-radius: 18px; background: #fff; border: 1.5px solid var(--p3); box-shadow: 0 4px 12px rgba(226, 104, 146, .1); }
+.qa-tile span { font-size: 30px; line-height: 1.1; }
+.qa-tile b { font-size: 17px; font-weight: 900; }
+.qa-tile small { font-size: 12.5px; font-weight: 700; }
+.qa-tile:active { transform: scale(.97); }
+.sheet.menu form .field { margin-bottom: 10px; }
+.sheet.menu .tm-head + .field, .sheet.menu .tm-head + label { margin-top: 12px; }

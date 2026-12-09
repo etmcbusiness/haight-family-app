@@ -27,6 +27,10 @@ The app keeps the screen awake itself where iPadOS allows it (Screen Wake Lock, 
 - Each section has an **Edit** button: add, rename, reassign, change priority / frequency / minutes, reorder (↑ ↓), delete.
 - The screen dims after 60 seconds. Any tap wakes it (that tap never presses a button underneath).
 
+## Adding things
+
+- **＋ Add** (top right of the home screen) adds a **Note**, a **Task** (pick the room), a **Reminder**, an **Event** or a **Grocery** item from one place.
+
 ## Notes for each other
 
 - **Notes** (first room in the bottom bar) is a message board for the two of you: write a note, pick who it's from, **Post note**.

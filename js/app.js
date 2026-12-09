@@ -139,7 +139,7 @@ VIEWS.home = () => {
     <header class="top">
       <div class="brand">${Art.mark()}<h1>The Haight Family</h1></div>
       ${notePill()}
-      <div class="top-right">${nudge}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Settings">⚙︎</button></div>
+      <div class="top-right">${nudge}<button class="add-fab" data-act="quick-add" aria-label="Add something">＋ Add</button><button class="icon-btn" data-act="go" data-v="settings" aria-label="Settings">⚙︎</button></div>
     </header>
     <section class="hero-row"><div class="clock"><b>${fmtClock.format(L.now())}</b><span>${fmtLong.format(L.now())}</span>${comingUp()}</div>${barHTML()}</section>
     <div class="cadence">${L.CADENCES.map(cadenceCol).join('')}</div>
@@ -720,6 +720,27 @@ const ACTS = {
   'edit-toggle': () => { S.edit = !S.edit; render(); },
   close: closeSheet,
   tap: (d, el) => tap(d.id, el),
+  // Quick add: one button for everything you might want to add
+  'quick-add': () => sheet(`<div class="tm-head"><div class="tm-title"><h2>Add…</h2><small>Pick what you want to add</small></div><button class="tm-x" data-act="close" aria-label="Close">×</button></div>
+    <div class="qa-grid">${[['note', '💬', 'Note', 'for each other'], ['task', '✓', 'Task', 'a chore that repeats'], ['reminder', '🔔', 'Reminder', 'once, on a day'], ['event', '📅', 'Event', 'on the calendar'], ['grocery', '🛒', 'Grocery', 'on the list']]
+      .map(([k, i, t, sub]) => `<button class="qa-tile" data-act="qa" data-k="${k}"><span>${i}</span><b>${t}</b><small>${sub}</small></button>`).join('')}</div>`, 'menu'),
+  qa: d => {
+    const head = (t, back = true) => `<div class="tm-head"><div class="tm-title"><h2>${t}</h2></div><button class="tm-x" data-act="close" aria-label="Close">×</button></div>`;
+    const foot = btn => `<div class="form-actions"><button type="button" class="back-link" data-act="quick-add">‹ Back</button><button class="etm-btn">${btn}</button></div>`;
+    if (d.k === 'note') sheet(`<form data-form="note">${head('Leave a note')}
+      ${field('Note', '<textarea name="text" rows="3" required placeholder="e.g. Can you grab milk on the way home? ❤️"></textarea>')}
+      <div class="field">From${seg('from', [['peter', name('peter')], ['kiara', name('kiara')]], S.settings.lastFrom || 'peter')}</div>${foot('Post note')}</form>`, 'menu');
+    if (d.k === 'task') sheet(`${head('New task — which room?')}<div class="tm-chips">${SECTIONS.filter(([id]) => !['notes', 'car', 'plants', 'groceries', 'budget', 'calendar', 'reminders'].includes(id))
+      .map(([id, nm]) => `<button class="chip" data-act="add-item" data-s="${id}">${nm}</button>`).join('')}</div>
+      <div class="tm-foot"><button class="text-btn" data-act="quick-add">‹ Back</button></div>`, 'menu');
+    if (d.k === 'reminder') sheet(`<form data-form="reminder">${head('New reminder')}
+      ${field('Remind us to…', '<input name="text" required placeholder="e.g. Call the dentist" autocomplete="off">')}
+      <div class="two-col">${field('Day', `<input type="date" name="date" value="${C.today}">`)}${field('Time (optional)', '<input type="time" name="time">')}</div>
+      <div class="field">For${seg('person', [['', 'Both'], ['peter', name('peter')], ['kiara', name('kiara')]], '')}</div>${foot('Add reminder')}</form>`, 'menu');
+    if (d.k === 'event') sheet(eventForm());
+    if (d.k === 'grocery') sheet(`<form data-form="quick"><input type="hidden" name="tab" value="groceries">${head('Add to the grocery list')}
+      ${field('Item', '<input name="name" required placeholder="e.g. Avocados" autocomplete="off">')}${field('Need it by (optional)', `<input type="date" name="needBy" min="${C.today}">`)}${foot('Add to list')}</form>`, 'menu');
+  },
   'note-seen': async d => { const n = S.notes.find(x => x.id === d.id); n.seen = !n.seen; await upsert('notes', n); render(); },
   'note-pin': async d => { const n = S.notes.find(x => x.id === d.id); n.pinned = !n.pinned; await upsert('notes', n); render(); },
   'note-done': async d => { const n = S.notes.find(x => x.id === d.id), was = n.done; n.done = was ? null : L.now(); await upsert('notes', n); render(); if (!was) toast({ text: '<b>Note done</b>', ms: 5000, undo: async () => { n.done = null; await upsert('notes', n); } }); },
@@ -882,7 +903,8 @@ const FORMS = {
   async quick(fd) {
     const nm = fd.get('name').trim();
     if (!nm) return;
-    await upsert('groceries', { id: uid(), tab: S.tab, name: nm, usual: null, onList: true, inCart: false, needBy: fd.get('needBy') || null });
+    await upsert('groceries', { id: uid(), tab: fd.get('tab') || S.tab, name: nm, usual: null, onList: true, inCart: false, needBy: fd.get('needBy') || null });
+    if (!$('#sheet').hidden) { closeSheet(); render(); return toast({ text: `<b>Added to the list</b> · ${esc(nm)}`, ms: 3500 }); }
     render(); $('form[data-form="quick"] input[name="name"]')?.focus();
   },
   async usual(fd, form) {
@@ -903,7 +925,8 @@ const FORMS = {
     const text = fd.get('text').trim();
     if (!text) return;
     await upsert('reminders', { id: uid(), text, date: fd.get('date') || null, time: fd.get('time') || null, person: fd.get('person') || null, done: null, created: L.now() });
-    render();
+    const inSheet = !$('#sheet').hidden; closeSheet(); render();
+    if (inSheet) toast({ text: `<b>Reminder added</b> · ${esc(text)}`, ms: 3500 });
   },
   async event(fd, form) {
     await upsert('events', { id: form.dataset.id || uid(), title: fd.get('title').trim(), date: fd.get('date'), time: fd.get('time') || '', person: fd.get('person'), source: 'manual' });
