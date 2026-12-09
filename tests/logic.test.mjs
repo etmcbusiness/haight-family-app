@@ -198,3 +198,13 @@ test("migrations 5-7: old iPads end with Kiyara's Jeep and a task-free Peter's C
   assert.deepEqual(v6.items.map(i => i.id), ['r']);
   assert.deepEqual(v6.cars.map(c => c.nick), ["Kiyara's Jeep", "Peter's Car"]);
 });
+
+test('minutes left split by daily / weekly / monthly', () => {
+  const w = world('2026-12-09', () => []);
+  const b = L.bar(w.items, w.st);
+  for (const p of ['peter', 'kiara']) {
+    const by = b[p].by;
+    assert.equal(by.daily + by.weekly + by.monthly + by.beyond, b[p].mins);
+  }
+  assert.equal(b.peter.by.daily, 20); // sink 5 + unload 5 + counters 5 + weights 5
+});

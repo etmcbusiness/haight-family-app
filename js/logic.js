@@ -116,10 +116,13 @@ export function bar(items, st, weights = DEFAULT_WEIGHTS, people = ['peter', 'ki
       const w = +weights[s.pri] || 0;
       tot += w;
       if (s.complete) done += w;
-      else { const g = it.group || it.id; groups[g] = (groups[g] || 0) + minsLeft(it, s); list.push(it); }
+      else { const g = cadence(it, s) + ':' + (it.group || it.id); groups[g] = (groups[g] || 0) + minsLeft(it, s); list.push(it); }
     }
-    const mins = Object.entries(groups).reduce((a, [g, m]) => a + Math.min(m, GROUP_CAPS[g] ?? m), 0);
-    out[p] = { pct: tot ? done / tot : 1, mins: Math.round(mins), left: list.length };
+    // minutes left, split by home column (daily / weekly / monthly / beyond); a shared session (bills, watering) counts once
+    const by = { daily: 0, weekly: 0, monthly: 0, beyond: 0 };
+    for (const [k, m] of Object.entries(groups)) { const [c, g] = k.split(':'); by[c] += Math.min(m, GROUP_CAPS[g] ?? m); }
+    const mins = by.daily + by.weekly + by.monthly + by.beyond;
+    out[p] = { pct: tot ? done / tot : 1, mins: Math.round(mins), left: list.length, by };
   }
   out.home = people.reduce((a, p) => a + out[p].pct, 0) / people.length;
   return out;
