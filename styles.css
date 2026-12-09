@@ -609,3 +609,5 @@ details.card .notes { margin-top: 12px; }
 .shoot { position: absolute; top: 12%; left: 70%; width: 120px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(255, 255, 255, .9), transparent); opacity: 0; transform: rotate(-18deg); animation: shoot 41s ease-out infinite 6s; }
 @keyframes shoot { 0%, 96% { opacity: 0; transform: translate(0, 0) rotate(-18deg); } 97% { opacity: 1; } 100% { opacity: 0; transform: translate(-260px, 85px) rotate(-18deg); } }
 @media (prefers-reduced-motion: reduce) { .cloud, .shoot, .star, .orb::before, .dim-note { animation: none !important; } }
+/* home columns: a soft fade at the bottom says "there's more below, scroll" */
+.cadence .col-list { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); padding-bottom: 24px; }
