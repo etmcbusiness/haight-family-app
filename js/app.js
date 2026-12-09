@@ -198,6 +198,7 @@ function row(it, { compact, home } = {}) {
       ${s.flagged ? '<span class="flag" aria-label="Needs it">⚑</span>' : ''}${by}${auto}
       <span class="who-dot" style="--pc:${color(it.owner)}">${esc(name(it.owner)[0])}</span>
     </button>
+    ${editing ? '' : `<span class="row-swipe"><button class="sw-skip" data-act="skip-menu" data-id="${it.id}">⏭<b>Skip</b></button>${s.flagged ? `<button class="sw-flag" data-act="unflag" data-id="${it.id}">✕<b>Clear</b></button>` : `<button class="sw-flag" data-act="do" data-a="needsIt" data-id="${it.id}">⚑<b>Needs it</b></button>`}</span>`}
     ${editing ? `<span class="reorder"><button data-act="move" data-id="${it.id}" data-d="-1" aria-label="Move up">↑</button><button data-act="move" data-id="${it.id}" data-d="1" aria-label="Move down">↓</button></span>`
       : `<button class="row-more" data-act="menu" data-id="${it.id}" aria-label="More actions">•••</button>`}
   </div>`;
@@ -556,21 +557,27 @@ async function uncheck(id) {
     if (c.prevDue) { it.due = due; await upsert('items', it); }
   } });
 }
+// The task card: name, what "done" means, and three actions in one row. Tap outside (or ×) to close.
+const menuHead = (it, s) => `<div class="tm-head"><span class="who-dot" style="--pc:${color(it.owner)}">${esc(name(it.owner)[0])}</span>
+  <div class="tm-title"><h2>${esc(it.name)}</h2><small>${subLine(it, s)}</small></div><button class="tm-x" data-act="close" aria-label="Close">×</button></div>`;
 function openMenu(id) {
-  const it = C.ctx.items[id], s = C.st[id];
-  const doneWord = it.bill ? '✓ Paid' : it.basket && s.stage !== 'fold' ? '🧺 Start wash' : it.basket ? '✓ Folded & put away' : '✓ Done';
-  sheet(`<h2>${esc(it.name)}</h2><p class="hint">${subLine(it, s)}</p>${it.hint ? `<p class="hint">${esc(it.hint)}</p>` : ''}
-    ${it.done.length ? `<div class="done-looks"><small>What done looks like</small><ul>${it.done.map(d => `<li>${esc(d)}</li>`).join('')}</ul></div>` : ''}
-    <div class="menu-grid">
-      ${s.complete || L.homeState(it, s) === 'done' ? `<button class="big" data-act="uncheck" data-id="${id}">↩ Uncheck</button>` : `<button class="big ok" data-act="do" data-a="${it.basket && s.stage !== 'fold' ? 'wash' : 'done'}" data-id="${id}">${doneWord}</button>`}
-      ${s.flagged ? `<button class="big" data-act="unflag" data-id="${id}">✕ Remove "Needs it"</button>` : `<button class="big warn" data-act="do" data-a="needsIt" data-id="${id}">⚑ Needs it — couldn't get to it</button>`}
-      <button class="big" data-act="skip-menu" data-id="${id}">⏭ Skip…</button></div>
-    <div class="form-actions"><button class="back-link" data-act="close">Close</button><button class="back-link" data-act="edit" data-id="${id}">Edit item</button></div>`);
+  const it = C.ctx.items[id], s = C.st[id], ticked = s.complete || L.homeState(it, s) === 'done';
+  const doneWord = it.bill ? 'Paid' : it.basket && s.stage !== 'fold' ? 'Start wash' : it.basket ? 'Folded' : 'Done';
+  sheet(`${menuHead(it, s)}
+    ${it.done.length ? `<p class="tm-looks"><b>Done means:</b> ${it.done.map(esc).join(' · ')}</p>` : ''}${it.hint ? `<p class="tm-looks">${esc(it.hint)}</p>` : ''}
+    <div class="tm-actions">
+      ${ticked ? `<button class="tm-btn" data-act="uncheck" data-id="${id}">↩ Uncheck</button>` : `<button class="tm-btn ok" data-act="do" data-a="${it.basket && s.stage !== 'fold' ? 'wash' : 'done'}" data-id="${id}">✓ ${doneWord}</button>`}
+      ${s.flagged ? `<button class="tm-btn" data-act="unflag" data-id="${id}">✕ Clear flag</button>` : `<button class="tm-btn warn" data-act="do" data-a="needsIt" data-id="${id}">⚑ Needs it</button>`}
+      <button class="tm-btn" data-act="skip-menu" data-id="${id}">⏭ Skip</button></div>
+    <div class="tm-foot"><small>Tip: swipe a task left to skip or flag it</small><button class="text-btn" data-act="edit" data-id="${id}">Edit task</button></div>`, 'menu');
 }
-const SKIPS = [['1 day', 1], ['2 days', 2], ['3 days', 3], ['1 week', 7], ['2 weeks', 14], ['1 month', 'm1'], ['3 months', 'm3'], ['6 months', 'm6'], ['1 year', 'm12']];
+const SKIPS = [['Tomorrow', 1], ['2 days', 2], ['3 days', 3], ['1 week', 7], ['2 weeks', 14], ['1 month', 'm1'], ['3 months', 'm3'], ['6 months', 'm6'], ['1 year', 'm12']];
 function skipMenu(id) {
-  sheet(`<h2>Skip “${esc(C.ctx.items[id].name)}” for…</h2><div class="skip-grid">${SKIPS.map(([l, n]) => `<button class="big" data-act="skip" data-id="${id}" data-n="${n}">${l}</button>`).join('')}</div>
-    <button class="etm-btn wide" data-act="pick" data-id="${id}">📅 Remind me on a specific day</button><div class="form-actions one"><button class="back-link" data-act="close">Cancel</button></div>`);
+  const it = C.ctx.items[id];
+  sheet(`${menuHead(it, C.st[id])}<p class="tm-looks"><b>Skip until…</b> it leaves the list and comes back on that day.</p>
+    <div class="tm-chips">${SKIPS.map(([l, n]) => `<button class="chip" data-act="skip" data-id="${id}" data-n="${n}">${l}</button>`).join('')}
+      <button class="chip on" data-act="pick" data-id="${id}">📅 Pick a day</button></div>
+    <div class="tm-foot"><button class="text-btn" data-act="menu" data-id="${id}">‹ Back</button></div>`, 'menu');
 }
 function picker(id, month = C.today.slice(0, 7)) {
   const first = month + '-01', start = L.addDays(first, -L.weekday(first)), cells = [];
@@ -1060,6 +1067,34 @@ function wire() {
     checkNow();
   };
   document.addEventListener('touchend', pullEnd);
+  // Swipe a task left to show Skip / Needs it behind it; swipe back or tap elsewhere to close.
+  const SW = 152; let sw = null, openRow = null;
+  const setRow = (row, x, anim) => { const m = row.querySelector('.row-main'); m.style.transition = anim ? '' : 'none'; m.style.transform = x ? `translateX(${x}px)` : ''; };
+  const closeRow = () => { if (openRow) { setRow(openRow, 0, true); openRow.classList.remove('swiped'); openRow = null; } };
+  document.addEventListener('touchstart', e => {
+    const row = e.target.closest('.row');
+    if (openRow && openRow !== row) closeRow();
+    sw = row?.querySelector('.row-swipe') && !e.target.closest('.row-swipe') ? { row, x: e.touches[0].clientX, y: e.touches[0].clientY, base: row === openRow ? -SW : 0, t: 0, axis: null } : null;
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!sw) return;
+    const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
+    if (!sw.axis && Math.hypot(dx, dy) > 8) sw.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    if (sw.axis !== 'x') return;
+    if (pull) { pull = null; pullShow(0); } // sideways: not a pull-to-update
+    sw.t = Math.max(-SW - 24, Math.min(0, sw.base + dx));
+    sw.row.classList.add('swiping'); setRow(sw.row, sw.t, false);
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    if (!sw) return;
+    if (sw.axis === 'x') {
+      pressed = true; setTimeout(() => { pressed = false; }, 350); // the swipe is not a tap
+      const open = sw.t < -SW / 2;
+      sw.row.classList.remove('swiping'); sw.row.classList.toggle('swiped', open); setRow(sw.row, open ? -SW : 0, true);
+      openRow = open ? sw.row : null;
+    }
+    sw = null;
+  });
   document.addEventListener('touchcancel', pullEnd);
   $('#dim').addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); undim(); });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { keepAwake(); tick(); } });

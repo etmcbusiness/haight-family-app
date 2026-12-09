@@ -457,3 +457,34 @@ body.dimmed #view *, body.dimmed #view *::after { animation-play-state: paused !
 #pull { position: fixed; top: calc(max(var(--safe-t), 24px) + 8px); left: 50%; z-index: 90; transform: translate(-50%, -64px); opacity: 0; pointer-events: none;
   padding: 10px 20px; border-radius: 22px; background: rgba(255, 255, 255, .94); box-shadow: 0 10px 30px rgba(120, 40, 70, .2); font-weight: 900; font-size: 16px; color: var(--deep); white-space: nowrap; }
 
+
+/* ---------- task card (long-press / •••): compact, one row of actions, tap outside to close ---------- */
+.sheet.menu { width: min(480px, 100%); padding: 18px 18px 12px; }
+.tm-head { display: flex; gap: 12px; align-items: flex-start; }
+.tm-head .who-dot { margin-top: 4px; }
+.tm-title { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.sheet .tm-title h2 { font-size: 20px; margin: 0; }
+.tm-title small { font-size: 14px; font-weight: 700; }
+.tm-x { flex: none; width: 44px; height: 44px; margin: -6px -6px 0 0; border-radius: 50%; font-size: 26px; line-height: 1; color: var(--ink-soft); }
+.tm-looks { margin: 10px 0 0; font-size: 14px; font-weight: 600; color: var(--ink-soft); line-height: 1.4; }
+.tm-looks b { color: var(--ink); }
+.tm-actions { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; margin-top: 14px; }
+.tm-btn { min-height: 52px; padding: 0 8px; border-radius: 16px; font-weight: 900; font-size: 16px; background: #fff; border: 1.5px solid var(--p2); white-space: nowrap; }
+.tm-btn.ok { background: var(--ok); border-color: var(--ok); color: #fff; }
+.tm-btn.warn { color: var(--red); border-color: rgba(229, 57, 75, .3); }
+.tm-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.tm-chips .chip { min-height: 44px; padding: 0 14px; }
+.tm-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; }
+.tm-foot small { font-size: 13px; font-weight: 600; }
+.tm-foot .text-btn { margin-left: auto; min-height: 44px; }
+
+/* ---------- swipe a task left: Skip / Needs it behind it ---------- */
+.row-swipe { position: absolute; top: 0; right: 0; bottom: 0; display: none; }
+.row.swiping, .row.swiped { overflow: hidden; }
+.row.swiping .row-swipe, .row.swiped .row-swipe { display: flex; }
+.row-swipe button { width: 76px; display: grid; place-content: center; justify-items: center; gap: 2px; color: #fff; font-size: 18px; }
+.row-swipe b { font-size: 12.5px; font-weight: 900; }
+.sw-skip { background: #8E8A97; }
+.sw-flag { background: var(--red); }
+.row-main { transition: transform .22s ease; touch-action: pan-y; }
+.row.swiping .row-main, .row.swiped .row-main { background: #FFF8FA; position: relative; z-index: 1; }
