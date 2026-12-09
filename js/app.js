@@ -141,11 +141,11 @@ function cadenceCol([key, label]) {
 }
 
 const SHORT = { kitchen: 'Kitchen', living: 'Living', bathroom: 'Bath', gym: 'Gym', garage: 'Garage' };
-// The bottom bar, on every page: the rooms, then Home (the dashboard) on the far right. The current page is highlighted.
+// The bottom bar, on every page: Home (the dashboard) on the far left, then the rooms. The current page is highlighted.
 function dockHTML() {
   const v = S.view, here = v.name === 'home' ? 'home' : v.name === 'section' ? v.s : v.name === 'plant' ? 'plants' : '';
-  return SECTIONS.map(([id]) => dockBtn(id, here === id)).join('')
-    + `<button class="dock-btn dock-home ${here === 'home' ? 'on' : ''}" data-act="home" aria-label="Home dashboard"><span class="dock-art">${Art.mark()}</span><span class="dock-name">Home</span></button>`;
+  return `<button class="dock-btn dock-home ${here === 'home' ? 'on' : ''}" data-act="home" aria-label="Home dashboard"><span class="dock-art">${Art.mark()}</span><span class="dock-name">Home</span></button>`
+    + SECTIONS.map(([id]) => dockBtn(id, here === id)).join('');
 }
 function dockBtn(id, on) {
   const items = sec(id), todo = items.filter(open);

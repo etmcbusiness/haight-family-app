@@ -159,7 +159,7 @@ body.dimmed { --cap: #12070F; }
   display: grid; grid-template-columns: repeat(15, 1fr); gap: 2px; padding: 6px; border-radius: 22px; background: rgba(255, 255, 255, .72); }
 .dock-btn.on { background: rgba(255, 255, 255, .95); box-shadow: 0 4px 14px rgba(226, 104, 146, .22); }
 .dock-btn.on .dock-name { color: var(--deep); }
-.dock-home { border-left: 1px solid rgba(231, 132, 159, .25); border-radius: 0 16px 16px 0; }
+.dock-home { border-right: 1px solid rgba(231, 132, 159, .25); border-radius: 16px 0 0 16px; }
 .dock-home .mark { width: 30px; height: 30px; }
 .dock-btn { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 64px; padding: 4px 0; border-radius: 16px; }
 .dock-btn:active { background: rgba(255, 255, 255, .6); }
