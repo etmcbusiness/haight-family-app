@@ -517,3 +517,13 @@ body.dimmed #view *, body.dimmed #view *::after { animation-play-state: paused !
 details.card summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 17px; }
 details.card .notes { margin-top: 12px; }
 .dock { grid-template-columns: repeat(16, 1fr); }
+
+/* ---------- coming up: next events under the clock ---------- */
+.soon-line { display: flex; align-items: center; gap: 8px; min-height: 30px; width: 320px; max-width: 100%; font-size: 15px; font-weight: 700; color: var(--ink); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.soon-line:first-of-type { margin-top: 6px; }
+.soon-line i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.clock .soon-day { flex: none; font-size: 15px; font-weight: 900; color: var(--deep); margin: 0; }
+.clock .soon-text { min-width: 0; font-size: 15px; color: var(--ink); margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.soon-line { min-width: 0; }
+.soon-line.empty { color: var(--ink-soft); font-weight: 800; }
+.clock b { font-size: 70px; }

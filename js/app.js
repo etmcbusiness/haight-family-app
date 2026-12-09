@@ -111,6 +111,20 @@ function barHTML(compact) {
     ${['peter', 'kiara'].map(p => `<button class="hit ${p}" data-act="person" data-p="${p}" aria-label="Open ${esc(name(p))}'s dashboard"></button>`).join('')}</div>`;
 }
 
+// The next things on the calendar (events and dated reminders, next 2 weeks), shown under the clock.
+const fmt12 = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`; };
+function upcoming(n = 2) {
+  const end = L.addDays(C.today, 14), out = [];
+  for (const e of S.events) if (e.date >= C.today && e.date <= end) out.push({ day: e.date, time: e.time || '', text: e.title, person: e.person, act: 'go', v: 'calendar' });
+  for (const r of S.reminders) if (!r.done && r.date && r.date >= C.today && r.date <= end) out.push({ day: r.date, time: r.time || '', text: r.text, person: r.person, act: 'go', v: 'reminders' });
+  return out.sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time)).slice(0, n);
+}
+const dayWord = k => { const d = L.diffDays(C.today, k); return d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : shortDay(k); };
+function comingUp() {
+  const list = upcoming();
+  if (!list.length) return '<button class="soon-line empty" data-act="go" data-v="section" data-s="calendar">＋ Add something to the calendar</button>';
+  return list.map(x => `<button class="soon-line" data-act="go" data-v="section" data-s="${x.v}"><i style="background:${x.person === 'peter' || x.person === 'kiara' ? color(x.person) : 'var(--p1)'}"></i><span class="soon-day">${dayWord(x.day)}${x.time ? ' · ' + fmt12(x.time) : ''}</span><span class="soon-text">${esc(x.text)}</span></button>`).join('');
+}
 // The newest note, front and centre in the header; tap to open the board.
 function notePill() {
   const n = openNotes()[0];
@@ -127,7 +141,7 @@ VIEWS.home = () => {
       ${notePill()}
       <div class="top-right">${nudge}<button class="icon-btn" data-act="go" data-v="settings" aria-label="Settings">⚙︎</button></div>
     </header>
-    <section class="hero-row"><div class="clock"><b>${fmtClock.format(L.now())}</b><span>${fmtLong.format(L.now())}</span></div>${barHTML()}</section>
+    <section class="hero-row"><div class="clock"><b>${fmtClock.format(L.now())}</b><span>${fmtLong.format(L.now())}</span>${comingUp()}</div>${barHTML()}</section>
     <div class="cadence">${L.CADENCES.map(cadenceCol).join('')}</div>
   </div>`;
 };
