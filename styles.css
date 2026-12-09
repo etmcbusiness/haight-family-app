@@ -244,7 +244,7 @@ body.dimmed { --cap: #12070F; }
 .stage-btn { width: 100%; min-height: var(--tap); border-radius: 16px; font-weight: 900; background: #fff; border: 2px solid var(--p2); font-size: 15px; }
 .stage-btn.fold { background: var(--deep); color: #fff; border-color: var(--deep); }
 .ask { font-weight: 800; color: var(--red); margin: 6px 0; font-size: 15px; }
-.ask-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; width: 100%; }
+.ask-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
 .mini { min-height: 48px; border-radius: 14px; font-weight: 800; background: #fff; font-size: 14px; padding: 0 4px; }
 .mini.ok { background: var(--ok); color: #fff; }
 @media (orientation: portrait), (max-width: 999px) { .baskets { grid-template-columns: repeat(3, 1fr); } }
@@ -366,6 +366,7 @@ input.huge { font-size: 36px !important; font-weight: 900; text-align: center; m
 .sheet p { font-weight: 600; }
 @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
 .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.menu-grid > :first-child { grid-column: 1 / -1; } /* Done (or Uncheck) on its own row, Needs it + Skip below */
 .big { min-height: 72px; border-radius: 18px; background: #fff; font-weight: 900; font-size: 19px; border: 2px solid var(--p2); padding: 6px 10px; }
 .big.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
 .big.warn { color: var(--red); border-color: rgba(229, 57, 75, .4); }

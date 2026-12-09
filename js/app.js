@@ -252,7 +252,7 @@ BODIES.laundry = id => {
     return `<div class="basket glass ${s.pulse ? 'pulse-' + s.pulse : ''} ${S.justDone === it.id ? 'pop' : ''}">
       <button class="basket-art" data-act="${S.edit ? 'edit' : 'tap'}" data-id="${it.id}" aria-label="${esc(it.name)}">${Art.basket(s.stage ? 0.15 : s.meter, 'var(--p2)', it.id.slice(0, 8))}</button>
       <b>${esc(it.name)}</b><small>${s.learning ? `Learning… (${s.doneCount} of 2)` : s.learned ? `Every ~${Math.round(s.learned)} days` : `Every ${it.freq.n} days`}${s.complete ? ' · done ✓' : ''}</small>
-      ${ask ? `<p class="ask">${esc(it.name)} might need doing — true?</p><div class="ask-btns"><button class="mini ok" data-act="do" data-a="wash" data-id="${it.id}">Start wash</button><button class="mini" data-act="do" data-a="stillGood" data-id="${it.id}">Still good</button><button class="mini" data-act="skip-menu" data-id="${it.id}">Skip</button></div>`
+      ${ask ? `<p class="ask">${esc(it.name)} might need doing — true?</p><div class="ask-btns"><button class="mini ok" data-act="do" data-a="wash" data-id="${it.id}">Start wash</button><button class="mini" data-act="skip-menu" data-id="${it.id}">Skip</button></div>`
         : `<button class="stage-btn ${s.stage ? 'fold' : ''}" data-act="tap" data-id="${it.id}">${s.stage ? `Folded &amp; put away · ${minsText([it.foldMins ?? 10])}` : `Start wash · ${minsText(it.mins)}`}</button>`}
       <button class="row-more" data-act="menu" data-id="${it.id}" aria-label="More">•••</button>
     </div>`;
@@ -281,7 +281,7 @@ BODIES.plants = () => {
       <button class="plant-open" data-act="plant" data-id="${pl.id}"><svg class="art" viewBox="0 0 48 60">${Art.droplet(s ? 1 - s.meter : 1, 24, 30, pl.id.slice(0, 8))}</svg>
         <span><b>${esc(pl.name)}</b><small>Water ${esc(pl.waterAmt || '')} every ${w?.freq.n ?? '?'} days · ${esc(pl.sun || 'light not set')}</small>
         <small>${s?.due ? `<em class="red">Needs water ${s.daysLeft < 0 ? `(${-s.daysLeft}d late)` : 'today'}</em>` : s?.complete ? 'Watered today ✓' : `Next water ${s ? relDay(s.dueDay) : ''}`}${f && C.st[f.id].due ? ' · fertilize due' : ''}</small></span></button>
-      ${s?.due && !s.complete ? `<p class="ask">${esc(pl.name)} needs water — true?</p><div class="ask-btns"><button class="mini ok" data-act="do" data-a="done" data-id="${w.id}">Watered</button><button class="mini" data-act="do" data-a="stillGood" data-id="${w.id}">Still good</button><button class="mini" data-act="skip-menu" data-id="${w.id}">Skip</button></div>` : ''}
+      ${s?.due && !s.complete ? `<p class="ask">${esc(pl.name)} needs water — true?</p><div class="ask-btns"><button class="mini ok" data-act="do" data-a="done" data-id="${w.id}">Watered</button><button class="mini" data-act="skip-menu" data-id="${w.id}">Skip</button></div>` : ''}
     </div>`;
   }).join('');
   return `${water.length > 1 ? `<button class="etm-btn wide" data-act="water-all">💧 Water all due plants (${water.length}) · ~15 min</button>` : ''}
@@ -563,7 +563,6 @@ function openMenu(id) {
     ${it.done.length ? `<div class="done-looks"><small>What done looks like</small><ul>${it.done.map(d => `<li>${esc(d)}</li>`).join('')}</ul></div>` : ''}
     <div class="menu-grid">
       ${s.complete || L.homeState(it, s) === 'done' ? `<button class="big" data-act="uncheck" data-id="${id}">↩ Uncheck</button>` : `<button class="big ok" data-act="do" data-a="${it.basket && s.stage !== 'fold' ? 'wash' : 'done'}" data-id="${id}">${doneWord}</button>`}
-      <button class="big" data-act="do" data-a="stillGood" data-id="${id}">👍 Still good</button>
       ${s.flagged ? `<button class="big" data-act="unflag" data-id="${id}">✕ Remove "Needs it"</button>` : `<button class="big warn" data-act="do" data-a="needsIt" data-id="${id}">⚑ Needs it — couldn't get to it</button>`}
       <button class="big" data-act="skip-menu" data-id="${id}">⏭ Skip…</button></div>
     <div class="form-actions"><button class="back-link" data-act="close">Close</button><button class="back-link" data-act="edit" data-id="${id}">Edit item</button></div>`);

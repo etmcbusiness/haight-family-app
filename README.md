@@ -21,7 +21,7 @@ The app keeps the screen awake itself where iPadOS allows it (Screen Wake Lock, 
 
 - **Tap a row = Done.** A bar at the bottom asks *Who did it?* for 10 seconds (it already picked the likely person — tap the other name only if someone else did it) and offers **Undo**.
 - **Tap a ticked task to uncheck it** (a bar offers Undo for a few seconds). A bill or registration date moves back too. A "Needs it" flag is taken back the same way: long-press → **Remove "Needs it"**.
-- **Long-press a row** or tap **•••** for **👍 Still good**, **⚑ Needs it — couldn't get to it**, and **Skip** (1 day … 1 year, or pick a day on a calendar).
+- **Long-press a row** or tap **•••** for **⚑ Needs it — couldn't get to it** and **Skip** (not now: 1 day … 1 year, or pick a day on a calendar; it drops out of the bar until then).
 - Credit always goes to the owner's half of the bar; the row shows "done by Peter" when someone else did it.
 - Each section has an **Edit** button: add, rename, reassign, change priority / frequency / minutes, reorder (↑ ↓), delete.
 - The screen dims after 60 seconds. Any tap wakes it (that tap never presses a button underneath).
@@ -70,7 +70,7 @@ node --test tests/logic.test.mjs
 - **Time estimates** are one number per task (5, 10, 15…), never a range. Task names and times always show in full; long ones wrap.
 - **"Who did it?"** — one tap completes and credits the likely person (the dashboard you're on, or the owner on the main screen); the bottom bar lets you switch to the other person for 10 seconds. This keeps it truly one tap.
 - **Long-press** opens the action menu after about half a second.
-- **Learning baskets:** weighted average of the last 5 gaps between washes (most recent counts most). Each "Still good" or skip since the last wash stretches it 15% (up to 5 times). Kept between 1 and 60 days. Until it has learned (2 washes), a basket guesses once a week; a new basket starts as To do. A wash counts when **Folded & put away** is tapped; **Start wash** only marks the stage.
+- **Learning baskets:** weighted average of the last 5 gaps between washes (most recent counts most). Each skip since the last wash stretches it 15% (up to 5 times). Kept between 1 and 60 days. Until it has learned (2 washes), a basket guesses once a week; a new basket starts as To do. A wash counts when **Folded & put away** is tapped; **Start wash** only marks the stage.
 - **Laundry minutes:** loading takes 5 min, folding & putting away 10 min (both editable per basket in Edit).
 - **Basket credit:** the bar fills when the basket is folded, not when the wash starts. Minutes left drop to 20 after the wash starts.
 - **Change sheets** follows the Bedding basket's interval (14 days) but keeps its own clock.
