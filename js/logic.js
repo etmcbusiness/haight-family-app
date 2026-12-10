@@ -172,16 +172,21 @@ export function homeState(item, s) {
   return 'later';
 }
 
-// The progress bar by home column: for each of daily / weekly / monthly / beyond, how much of what counts today is done.
+// The progress bar by home column: for each of daily / weekly / monthly / beyond, how much is done this period
+// (today / this week from Monday / this month). A task done earlier in the period stays done until it is due again.
 // A task for both people counts once here. Shared sessions (bills, watering) count their minutes once.
-export function cadenceBar(items, st, weights = DEFAULT_WEIGHTS) {
+export function cadenceBar(items, st, weights = DEFAULT_WEIGHTS, today = dayKey()) {
   const out = Object.fromEntries(CADENCES.map(([k]) => [k, { tot: 0, done: 0, n: 0, doneN: 0, mins: 0, groups: {} }]));
+  const month = today.slice(0, 8) + '01', start = { daily: today, weekly: weekStart(today), monthly: month, beyond: month };
   for (const it of items) {
     const s = st[it.id];
-    if (!s?.counts) continue;
-    const c = out[cadence(it, s)], w = +weights[s.pri] || 0;
+    if (!s) continue;
+    const k = cadence(it, s);
+    const donePeriod = !s.due && !s.skippedUntil && !it.autopay && s.lastReset?.day >= start[k];
+    if (!s.counts && !donePeriod) continue;
+    const c = out[k], w = +weights[s.pri] || 0;
     c.tot += w; c.n++;
-    if (s.complete) { c.done += w; c.doneN++; } else { const g = it.group || it.id; c.groups[g] = (c.groups[g] || 0) + minsLeft(it, s); }
+    if (s.complete || donePeriod) { c.done += w; c.doneN++; } else { const g = it.group || it.id; c.groups[g] = (c.groups[g] || 0) + minsLeft(it, s); }
   }
   let tot = 0, done = 0;
   for (const c of Object.values(out)) {

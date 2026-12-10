@@ -226,3 +226,11 @@ test('cadence bar: daily / weekly / monthly sections and the overall share', () 
   const sum = ['daily', 'weekly', 'monthly', 'beyond'].reduce((a, k) => a + b[k].done, 0), tot = ['daily', 'weekly', 'monthly', 'beyond'].reduce((a, k) => a + b[k].tot, 0);
   assert.equal(b.all, sum / tot);
 });
+
+test('cadence bar: a weekly task done earlier this week stays done the next day', () => {
+  const vac = items => items.find(i => i.name === 'Vacuum');
+  const w = world('2026-12-09', items => [C(vac(items), 'done', '2026-12-08')]); // done Tuesday, now Wednesday
+  assert.ok(L.cadenceBar(w.items, w.st, undefined, '2026-12-09').weekly.doneN >= 1);
+  const next = world('2026-12-14', items => [C(vac(items), 'done', '2026-12-08')]); // next Monday: last week's doesn't count
+  assert.equal(L.cadenceBar(next.items, next.st, undefined, '2026-12-14').weekly.doneN, 0);
+});

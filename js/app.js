@@ -79,7 +79,7 @@ function derive() {
   };
   const st = {};
   for (const it of S.items) st[it.id] = L.status(it, ctx);
-  C = { today, ctx, st, bar: L.bar(S.items, st, S.settings.weights), cbar: L.cadenceBar(S.items, st, S.settings.weights) };
+  C = { today, ctx, st, bar: L.bar(S.items, st, S.settings.weights), cbar: L.cadenceBar(S.items, st, S.settings.weights, today) };
   const h = S.history.days, v = { home: C.bar.home, peter: C.bar.peter.pct, kiara: C.bar.kiara.pct };
   if (JSON.stringify(h[today]) !== JSON.stringify(v)) { h[today] = v; DB.put('kv', S.history); }
 }
