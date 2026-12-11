@@ -117,8 +117,10 @@ function barHTML(compact) {
   const segs = L.CADENCES.filter(([k]) => cb[k].tot > 0), total = segs.reduce((a, [k]) => a + cb[k].tot, 0) || 1;
   const seg = ([k]) => `<span class="bseg seg-${k}" style="flex:${Math.max(cb[k].tot / total, 0.12).toFixed(3)}"><i class="bfill" style="width:${pct(S.shownC?.[k] ?? cb[k].pct)}" data-w="${pct(cb[k].pct)}"></i></span>`;
   const label = ([k, l]) => `<span class="blab seg-${k}"><span class="blab-name"><i></i><b>${l.replace(' +', '')}</b></span><small>${cb[k].pct >= 1 ? '✓ all done' : `${cb[k].doneN} of ${cb[k].n} done · <b>${hm(cb[k].mins)}</b> left`}</small></span>`;
+  // each person's time left today (a task for both counts for each); tap a name for that person's list
+  const who = `<span class="hero-who">${['peter', 'kiara'].map(p => `<button class="who-time" data-act="person" data-p="${p}"><span class="who-dot" style="--pc:${color(p)}">${esc(name(p)[0])}</span>${esc(name(p))} <em>${C.bar[p].mins ? `${hm(C.bar[p].mins)} left` : '✓ done'}</em></button>`).join('')}</span>`;
   return `<div class="hero glass ${compact ? 'compact' : ''}">
-    <div class="hero-labels"><b>Overall Home Organization</b><span class="hero-pct">${pct(cb.all)}</span>${streak ? `<span class="streak">🔥 ${streak}-day streak</span>` : ''}</div>
+    <div class="hero-labels"><b>Overall Home Organization</b>${who}<span class="hero-pct">${pct(cb.all)}</span>${streak ? `<span class="streak">🔥 ${streak}-day streak</span>` : ''}</div>
     <div class="track ctrack">${segs.map(seg).join('') || '<span class="bseg seg-daily" style="flex:1"><i class="bfill" style="width:100%"></i></span>'}</div>
     ${compact ? '' : `<div class="hero-blabels" style="grid-template-columns:repeat(${segs.length || 1}, minmax(0, 1fr))">${segs.map(label).join('')}</div>`}</div>`;
 }

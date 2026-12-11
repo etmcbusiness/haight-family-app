@@ -713,3 +713,12 @@ details.card .notes { margin-top: 12px; }
 
 /* Task streak: a small flame + count on a row (2 or more in a row) */
 .streak-chip { flex: none; font-size: 13px; font-weight: 700; color: #C8661A; background: rgba(240, 168, 48, .16); border-radius: 999px; padding: 3px 8px; margin-left: 4px; white-space: nowrap; }
+
+/* Progress bar header: each person's time left, tap to open their list */
+.hero-labels:has(.hero-who) { align-items: center; }
+.hero-who { display: flex; gap: 8px; margin-left: auto; }
+.hero-who + .hero-pct { margin-left: 4px; }
+.who-time { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px 4px 4px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .7); font: inherit; font-size: 14px; font-weight: 800; color: var(--ink); white-space: nowrap; cursor: pointer; }
+.who-time em { font-style: normal; font-weight: 700; color: var(--deep); }
+.who-time .who-dot { width: 28px; height: 28px; font-size: 13px; }
+.hero.compact .who-time { min-height: 32px; font-size: 13px; }
