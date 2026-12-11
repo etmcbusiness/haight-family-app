@@ -234,3 +234,16 @@ test('cadence bar: a weekly task done earlier this week stays done the next day'
   const next = world('2026-12-14', items => [C(vac(items), 'done', '2026-12-08')]); // next Monday: last week's doesn't count
   assert.equal(L.cadenceBar(next.items, next.st, undefined, '2026-12-14').weekly.doneN, 0);
 });
+
+test('task streak: days in a row for daily, weeks for weekly, broken by a miss', () => {
+  const it = { id: 'd', owner: 'peter', freq: { t: 'daily' }, pri: 2, mins: [5], created: '2026-11-01' };
+  const done = days => days.map((day, i) => ({ itemId: 'd', action: 'done', day, ts: i }));
+  const st = (cs, today) => L.status(it, { today, byItem: { d: cs }, items: { d: it }, cars: {} }).streak;
+  assert.deepEqual(st(done(['2026-12-07', '2026-12-08', '2026-12-09']), '2026-12-09'), { n: 3, unit: 'day' });
+  assert.equal(st(done(['2026-12-07', '2026-12-08']), '2026-12-09').n, 2); // not done yet today: still alive
+  assert.equal(st(done(['2026-12-06', '2026-12-08']), '2026-12-08').n, 1); // missed the 7th
+  assert.equal(st(done(['2026-12-06', '2026-12-07']), '2026-12-09').n, 0); // missed yesterday
+  const wk = { ...it, id: 'w', freq: { t: 'every', n: 1, unit: 'week' } };
+  const s2 = L.status(wk, { today: '2026-12-16', byItem: { w: ['2026-12-01', '2026-12-08', '2026-12-16'].map((day, i) => ({ itemId: 'w', action: 'done', day, ts: i })) }, items: { w: wk }, cars: {} });
+  assert.deepEqual(s2.streak, { n: 3, unit: 'week' }); assert.equal(L.streakText(s2.streak), '3 weeks in a row');
+});

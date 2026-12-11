@@ -710,3 +710,6 @@ details.card .notes { margin-top: 12px; }
 .blab { display: grid; gap: 1px; white-space: normal; }
 .blab-name { display: flex; align-items: center; gap: 6px; font-size: 15px; }
 .blab small { font-size: 13.5px; font-weight: 700; padding-left: 17px; }
+
+/* Task streak: a small flame + count on a row (2 or more in a row) */
+.streak-chip { flex: none; font-size: 13px; font-weight: 700; color: #C8661A; background: rgba(240, 168, 48, .16); border-radius: 999px; padding: 3px 8px; margin-left: 4px; white-space: nowrap; }

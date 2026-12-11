@@ -239,6 +239,7 @@ function subLine(it, s) {
   else if (it.freq.t === 'daily') parts.push('Daily');
   else if (s.dueDay) parts.push(s.daysLeft < 0 ? `<em class="red">Overdue ${-s.daysLeft} day${s.daysLeft < -1 ? 's' : ''}</em>` : s.daysLeft === 0 ? 'Due today' : `Next ${relDay(s.dueDay)}`);
   if (s.learned) parts.push(`Learned: every ~${Math.round(s.learned)} days`);
+  if (s.streak.n >= 2) parts.push(`🔥 ${L.streakText(s.streak)}`);
   parts.push(minsText([L.minsLeft(it, s)])); // laundry: loading time, or fold time once washed
   return parts.join(' · ');
 }
@@ -266,7 +267,7 @@ function row(it, { compact, home } = {}) {
       <span class="check">${done ? '✓' : ''}</span>
       <span class="pri p${s.pri}">${s.pri}</span>
       <span class="row-text"><b>${esc(it.name)}</b><small>${home ? homeLine(it, s, home) : subLine(it, s)}</small></span>
-      ${s.flagged ? '<span class="flag" aria-label="Needs it">⚑</span>' : ''}${by}${auto}
+      ${s.flagged ? '<span class="flag" aria-label="Needs it">⚑</span>' : ''}${by}${auto}${s.streak.n >= 2 ? `<span class="streak-chip" aria-label="${L.streakText(s.streak)}">🔥${s.streak.n}</span>` : ''}
       <span class="who-dot ${it.owner === 'both' ? 'both' : ''}" style="--pc:${color(it.owner)}">${it.owner === 'both' ? 'PK' : esc(name(it.owner)[0])}</span>
     </button>
     ${editing ? '' : `<span class="row-swipe"><button class="sw-skip" data-act="skip-menu" data-id="${it.id}">⏭<b>Skip</b></button>${s.flagged ? `<button class="sw-flag" data-act="unflag" data-id="${it.id}">✕<b>Clear</b></button>` : `<button class="sw-flag" data-act="do" data-a="needsIt" data-id="${it.id}">⚑<b>Needs it</b></button>`}</span>`}

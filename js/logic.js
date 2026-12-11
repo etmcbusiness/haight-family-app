@@ -98,9 +98,29 @@ export function status(item, ctx) {
   return {
     due, dueDay, daysLeft, meter: Math.max(0, Math.min(1, meter)), doneToday, complete, counts, flagged,
     skippedUntil, learning, learned, pri, pulse, label, stage, lastReset,
-    doneCount: cs.filter(c => c.action === 'done').length,
+    doneCount: cs.filter(c => c.action === 'done').length, streak: taskStreak(item, cs, today, skippedUntil, learned),
   };
 }
+
+// How many times in a row a task was done on time: days in a row for a daily task, weeks / months / times for others.
+// A gap counts if it is no longer than the task's interval (+10% grace, at least a day) or was covered by a skip / still good.
+// Mileage, trip and inspection tasks have no rhythm, so no streak. Returns { n, unit } ('day' | 'week' | 'month' | 'time').
+export function taskStreak(item, cs, today, skippedUntil, learned) {
+  const f = item.freq;
+  const p = f.t === 'daily' ? 1 : f.t === 'learn' ? learned ?? 7 : f.t === 'every' && !f.before && !item.autopay ? periodDays(f) : 0;
+  if (!p) return { n: 0, unit: 'time' };
+  const allow = p === 1 ? 1 : p + Math.max(1, Math.round(p * 0.1)) + (item.window || 0);
+  const days = [...new Set(cs.filter(c => c.action === 'done' || c.action === 'autopaid').map(c => c.day))].sort();
+  const covered = (a, b) => cs.some(c => (c.action === 'skip' || c.action === 'stillGood') && c.day >= a && c.day <= b);
+  const unit = p === 1 ? 'day' : f.t === 'every' && f.n === 1 && (f.unit === 'week' || f.unit === 'month') ? f.unit : 'time';
+  if (!days.length) return { n: 0, unit };
+  const last = days[days.length - 1];
+  if (!(diffDays(last, today) <= allow || skippedUntil || covered(last, today))) return { n: 0, unit }; // missed: the run is over
+  let n = 1;
+  for (let i = days.length - 1; i > 0 && (diffDays(days[i - 1], days[i]) <= allow || covered(days[i - 1], days[i])); i--) n++;
+  return { n, unit };
+}
+export const streakText = ({ n, unit }) => unit === 'time' ? `${n}× on time in a row` : `${n} ${unit}${n === 1 ? '' : 's'} in a row`;
 
 // Minutes still to do for one item that counts today.
 export const minsLeft = (item, s) => (s.stage === 'fold' ? item.foldMins ?? minsMid(item.mins) : minsMid(item.mins) + (item.basket ? item.foldMins || 0 : 0)); // a basket: load + fold
